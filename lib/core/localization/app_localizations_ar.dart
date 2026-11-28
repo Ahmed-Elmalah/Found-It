@@ -1275,4 +1275,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get claimBackToMatches => 'العودة إلى التطابقات';
+
+  @override
+  String get claimUnavailableTitle => 'لا يوجد ما يتم التحقق منه';
+
+  @override
+  String get claimUnavailableMessage =>
+      'هذا التطابق لم يعد يحتاج إلى تحقق. افتح التطابق لمعرفة حالته الحالية.';
+
+  @override
+  String get claimOpenMatch => 'فتح التطابق';
 }

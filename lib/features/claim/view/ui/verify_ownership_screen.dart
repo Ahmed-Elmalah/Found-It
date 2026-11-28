@@ -100,6 +100,12 @@ class _VerifyOwnershipScreenState extends State<VerifyOwnershipScreen> {
                       key: const ValueKey('claim_failed'),
                       onBackToMatches: _goToMatches,
                     ),
+                    ClaimStatus.unavailable => _ClaimUnavailableView(
+                      key: const ValueKey('claim_unavailable'),
+                      onContinue: () => context.go(
+                        AppRoutes.matchComparePath(widget.matchId),
+                      ),
+                    ),
                     ClaimStatus.ready ||
                     ClaimStatus.submitting ||
                     ClaimStatus.submitFailure => _ClaimQuestionsList(
@@ -468,6 +474,87 @@ class _ClaimFailedView extends StatelessWidget {
                 ),
                 child: Text(
                   l10n.claimBackToMatches,
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Terminal state: there is nothing left to verify (already answered,
+/// questions removed, match closed) or this user may not answer. Retrying
+/// would fail again, so the only action is opening the match.
+class _ClaimUnavailableView extends StatelessWidget {
+  const _ClaimUnavailableView({super.key, required this.onContinue});
+
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
+
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 32.w),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 76.r,
+              height: 76.r,
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.info_outline_rounded,
+                size: 40.r,
+                color: colors.primary,
+              ),
+            ),
+            SizedBox(height: 18.h),
+            Text(
+              l10n.claimUnavailableTitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 19.sp,
+                fontWeight: FontWeight.w800,
+                color: colors.onSurface,
+              ),
+            ),
+            SizedBox(height: 10.h),
+            Text(
+              l10n.claimUnavailableMessage,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: colors.onSurfaceVariant,
+                height: 1.45,
+              ),
+            ),
+            SizedBox(height: 24.h),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const ValueKey('claim_open_match'),
+                onPressed: onContinue,
+                style: FilledButton.styleFrom(
+                  padding: EdgeInsets.symmetric(vertical: 14.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                ),
+                child: Text(
+                  l10n.claimOpenMatch,
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w600,

@@ -33,6 +33,13 @@ class ClaimCubit extends Cubit<ClaimState> {
       final ordered = [...questions]
         ..sort((a, b) => a.position.compareTo(b.position));
 
+      if (ordered.isEmpty) {
+        // Nothing left to answer: already answered, questions removed, or the
+        // match was closed. Retrying would only fail again.
+        emit(ClaimState(status: ClaimStatus.unavailable, matchId: matchId));
+        return;
+      }
+
       emit(
         ClaimState(
           status: ClaimStatus.ready,
@@ -42,11 +49,14 @@ class ClaimCubit extends Cubit<ClaimState> {
       );
     } catch (error) {
       if (isClosed) return;
+      final failure = _toFailure(error);
       emit(
         ClaimState(
-          status: ClaimStatus.loadFailure,
+          status: _isFinal(failure)
+              ? ClaimStatus.unavailable
+              : ClaimStatus.loadFailure,
           matchId: matchId,
-          failure: _toFailure(error),
+          failure: failure,
         ),
       );
     }
@@ -117,15 +127,26 @@ class ClaimCubit extends Cubit<ClaimState> {
       );
     } catch (error) {
       if (isClosed) return;
-      // Transient: keep the selections so the user can simply retry.
+      final failure = _toFailure(error);
+      // Network/server/unknown stay retryable and keep the selections. Final
+      // server states mean there is nothing left to submit.
       emit(
         state.copyWith(
-          status: ClaimStatus.submitFailure,
-          failure: _toFailure(error),
+          status: _isFinal(failure)
+              ? ClaimStatus.unavailable
+              : ClaimStatus.submitFailure,
+          failure: failure,
         ),
       );
     }
   }
+
+  /// Non-retryable: the server says there is nothing to verify anymore, or the
+  /// user is not the one who may answer.
+  static bool _isFinal(ClaimFailure f) =>
+      f.type == ClaimFailureType.invalidState || // 55000
+      f.type == ClaimFailureType.notAllowed || // 42501
+      f.type == ClaimFailureType.notFound; // P0002
 
   static ClaimFailure _toFailure(Object error) {
     if (error is ClaimFailure) return error;

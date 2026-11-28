@@ -130,6 +130,38 @@ void main() {
       expect(cubit.state.failure?.type, ClaimFailureType.network);
     });
 
+    test('an empty question list is terminal (unavailable)', () async {
+      repository.questions = const [];
+
+      await cubit.loadQuestions('m1');
+
+      expect(cubit.state.status, ClaimStatus.unavailable);
+      expect(cubit.state.questions, isEmpty);
+      expect(cubit.state.canSubmit, isFalse);
+    });
+
+    test(
+      'final load errors are terminal (unavailable), not retryable',
+      () async {
+        for (final type in [
+          ClaimFailureType.invalidState,
+          ClaimFailureType.notAllowed,
+          ClaimFailureType.notFound,
+        ]) {
+          repository.loadError = ClaimFailure(type);
+
+          await cubit.loadQuestions('m1');
+
+          expect(
+            cubit.state.status,
+            ClaimStatus.unavailable,
+            reason: 'expected $type to be terminal',
+          );
+          expect(cubit.state.failure?.type, type);
+        }
+      },
+    );
+
     test('wraps unexpected errors without leaking them', () async {
       repository.loadError = StateError('raw database error');
 
@@ -273,6 +305,35 @@ void main() {
 
       expect(repository.submitCalls, 2);
       expect(cubit.state.status, ClaimStatus.passed);
+    });
+
+    test(
+      'network submit failures stay retryable with the answers kept',
+      () async {
+        await loadTwoQuestions();
+        answerAll();
+        repository.submitError = const ClaimFailure(ClaimFailureType.network);
+
+        await cubit.submitAnswers();
+
+        expect(cubit.state.status, ClaimStatus.submitFailure);
+        expect(cubit.state.choices, {'q1': 1, 'q2': 0});
+        expect(cubit.state.canSubmit, isTrue);
+      },
+    );
+
+    test('final submit errors become terminal (unavailable)', () async {
+      await loadTwoQuestions();
+      answerAll();
+      repository.submitError = const ClaimFailure(
+        ClaimFailureType.invalidState,
+      );
+
+      await cubit.submitAnswers();
+
+      expect(cubit.state.status, ClaimStatus.unavailable);
+      expect(cubit.state.failure?.type, ClaimFailureType.invalidState);
+      expect(cubit.state.canSubmit, isFalse);
     });
 
     test('does not double-submit while a request is in flight', () async {

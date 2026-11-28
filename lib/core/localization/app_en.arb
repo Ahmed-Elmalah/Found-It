@@ -562,5 +562,8 @@
   "claimConfirmBody": "Once you submit, your answers can't be changed. If any answer is wrong, the match is closed and you can't claim this item again.",
   "claimConfirmAction": "Confirm",
   "claimFailedMessage": "Your answers didn't match. The match is closed and you can no longer claim this report.",
-  "claimBackToMatches": "Back to matches"
+  "claimBackToMatches": "Back to matches",
+  "claimUnavailableTitle": "Nothing to verify here",
+  "claimUnavailableMessage": "This match doesn't need verification anymore. Open the match to see its current status.",
+  "claimOpenMatch": "Open match"
 }

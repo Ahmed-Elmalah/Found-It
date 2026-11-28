@@ -2417,6 +2417,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to matches'**
   String get claimBackToMatches;
+
+  /// No description provided for @claimUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to verify here'**
+  String get claimUnavailableTitle;
+
+  /// No description provided for @claimUnavailableMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This match doesn\'t need verification anymore. Open the match to see its current status.'**
+  String get claimUnavailableMessage;
+
+  /// No description provided for @claimOpenMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Open match'**
+  String get claimOpenMatch;
 }
 
 class _AppLocalizationsDelegate

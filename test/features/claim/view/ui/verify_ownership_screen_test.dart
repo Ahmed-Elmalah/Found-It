@@ -107,6 +107,11 @@ void main() {
               const Scaffold(body: Text('MATCHES PAGE')),
         ),
         GoRoute(
+          path: AppRoutes.matchCompare,
+          builder: (context, state) =>
+              Scaffold(body: Text('MATCH ${state.pathParameters['id']}')),
+        ),
+        GoRoute(
           path: AppRoutes.chat,
           builder: (context, state) =>
               Scaffold(body: Text('CHAT ${state.pathParameters['matchId']}')),
@@ -248,6 +253,29 @@ void main() {
     expect(find.byKey(const ValueKey('claim_load_error')), findsNothing);
     expect(find.text('What color is the wallet?'), findsOneWidget);
     expect(harness.repository.loadCalls, 2);
+  });
+
+  testWidgets('a terminal state shows unavailable and opens the match', (
+    tester,
+  ) async {
+    final harness = _Harness(
+      loadError: const ClaimFailure(ClaimFailureType.invalidState),
+    );
+    addTearDown(harness.dispose);
+    await harness.load();
+
+    await pumpScreen(tester, harness.cubit);
+
+    expect(find.byKey(const ValueKey('claim_unavailable')), findsOneWidget);
+    expect(find.text('Nothing to verify here'), findsOneWidget);
+    expect(find.byKey(const ValueKey('claim_submit')), findsNothing);
+    expect(find.byKey(const ValueKey('claim_retry')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('claim_open_match')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('MATCH m1'), findsOneWidget);
+    expect(find.byType(VerifyOwnershipScreen), findsNothing);
   });
 
   testWidgets('the confirmation dialog can be cancelled without submitting', (

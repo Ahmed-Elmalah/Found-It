@@ -21,6 +21,10 @@ enum ClaimStatus {
   /// A wrong answer: the match is closed and the user is blocked.
   failed,
 
+  /// Terminal, non-retryable: nothing to answer anymore (already answered,
+  /// questions removed, match closed) or the user is not the claimant.
+  unavailable,
+
   /// Loading the questions failed (retry reloads).
   loadFailure,
 

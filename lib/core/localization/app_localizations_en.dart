@@ -1278,4 +1278,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get claimBackToMatches => 'Back to matches';
+
+  @override
+  String get claimUnavailableTitle => 'Nothing to verify here';
+
+  @override
+  String get claimUnavailableMessage =>
+      'This match doesn\'t need verification anymore. Open the match to see its current status.';
+
+  @override
+  String get claimOpenMatch => 'Open match';
 }
