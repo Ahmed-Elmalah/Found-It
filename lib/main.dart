@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -20,11 +21,17 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // 2) Firebase: required before any firebase_messaging call (push tokens).
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  //    Push is mobile only: firebase_options.dart has no web config, so on web
+  //    `currentPlatform` throws and the app would stop on a white screen.
+  if (!kIsWeb) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
 
-  // 3) Must be registered before runApp: messages received while the app is in
-  //    the background / terminated are delivered to this top-level handler.
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    // 3) Must be registered before runApp: messages received while the app
+    //    is in the background / terminated go to this top-level handler.
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  }
 
   // 4) Read the Supabase URL + key from .env
   await Env.load();
@@ -52,7 +59,8 @@ Future<void> main() async {
   runApp(const FoundIt());
 
   // 9) Push setup + the tap that launched the app (needs the router ready).
-  unawaited(_startNotifications());
+  //    Mobile only (no Firebase on web, see step 2).
+  if (!kIsWeb) unawaited(_startNotifications());
 
   // 10) Notifications list: load once a session exists, clear on logout, so
   //     the Home bell dot is correct without opening the screen.
