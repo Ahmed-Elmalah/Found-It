@@ -332,6 +332,8 @@ void _registerNotifications() {
     ..registerLazySingleton<DeviceTokenSync>(
       () => DeviceTokenSync(
         fetchToken: () async {
+          // No Firebase on web (push is mobile only), so there is no token.
+          if (kIsWeb) return null;
           // The backend contract is an FCM registration token. The FID APIs
           // added in firebase_messaging 17 are not usable with
           // `save_device_token`, so keep using the (deprecated) token API.
