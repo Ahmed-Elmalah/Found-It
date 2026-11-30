@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/constants/app_durations.dart';
+import 'package:found_it/core/utils/nav_bar_clearance.dart';
 import 'package:found_it/features/explore/domain/get_categories_use_case.dart';
 import 'package:found_it/features/explore/domain/get_city_areas_use_case.dart';
 import 'package:found_it/features/explore/domain/get_city_by_id_use_case.dart';
@@ -66,6 +67,21 @@ void main() {
     expect(find.text('Lost'), findsWidgets);
     expect(find.text('Zamalek, Cairo'), findsWidgets);
     expect(find.text('Cairo'), findsOneWidget); // city chip
+  });
+
+  testWidgets('reserves clearance for the floating nav bar below results', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    final list = tester.widget<ListView>(find.byType(ListView));
+    final context = tester.element(find.byType(ExploreScreen));
+
+    expect(list.padding, NavBarClearance.padding(context));
+    expect(
+      (list.padding! as EdgeInsets).bottom,
+      greaterThanOrEqualTo(68 + 14),
+    );
   });
 
   testWidgets('typing searches after the debounce', (tester) async {

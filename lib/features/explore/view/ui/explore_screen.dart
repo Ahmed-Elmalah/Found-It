@@ -10,6 +10,7 @@ import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/models/report_type.dart';
 import 'package:found_it/core/router/app_routes.dart';
 import 'package:found_it/core/theme/app_theme.dart';
+import 'package:found_it/core/utils/nav_bar_clearance.dart';
 import 'package:found_it/core/widgets/app_button.dart';
 import 'package:found_it/core/widgets/report_card.dart';
 import 'package:found_it/features/explore/domain/report_entity.dart';
@@ -215,7 +216,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         SizedBox(height: 12.h),
         Expanded(
           child: ListView.separated(
-            padding: EdgeInsetsDirectional.only(bottom: 16.h),
+            padding: NavBarClearance.padding(context),
             itemCount: state.results.length,
             separatorBuilder: (_, _) => SizedBox(height: 12.h),
             itemBuilder: (context, index) =>

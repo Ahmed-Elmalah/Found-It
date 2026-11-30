@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/utils/nav_bar_clearance.dart';
 import 'package:found_it/features/home/domain/entities/home_report_item.dart';
 import 'package:found_it/features/home/view/widgets/home_feed_item_card.dart';
 import 'package:found_it/features/home/view/widgets/home_hero_banner.dart';
@@ -194,7 +195,7 @@ class HomeSuccessView extends StatelessWidget {
 
           // 4. Bottom clearance for floating Liquid Glass Dock
           SliverToBoxAdapter(
-            child: SizedBox(height: 110.h),
+            child: SizedBox(height: NavBarClearance.of(context)),
           ),
         ],
       ),

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/utils/nav_bar_clearance.dart';
 import 'package:found_it/features/home/view/widgets/home_potential_matches_banner.dart';
 
 class HomeEmptyView extends StatelessWidget {
@@ -159,7 +160,7 @@ class HomeEmptyView extends StatelessWidget {
               .fadeIn(delay: 350.ms, duration: 350.ms)
               .scale(curve: Curves.easeOutBack),
 
-          SizedBox(height: 120.h),
+          SizedBox(height: NavBarClearance.of(context)),
         ],
       ),
     );

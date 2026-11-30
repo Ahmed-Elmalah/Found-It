@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
+import 'package:found_it/core/utils/nav_bar_clearance.dart';
 
 /// An ultra-clear Frosted Glass Navigation Bar built purely with Flutter native widgets
 /// ([BackdropFilter], [ClipRRect], and smooth spring animations).
@@ -145,9 +146,14 @@ class _LiquidGlassBottomNavBarState extends State<LiquidGlassBottomNavBar>
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 14.h),
+          padding: EdgeInsets.fromLTRB(
+            16.w,
+            0,
+            16.w,
+            NavBarClearance.barMargin,
+          ),
           child: Container(
-            height: 68.h,
+            height: NavBarClearance.barHeight,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(34.r),
               boxShadow: [

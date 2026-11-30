@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/preferences/app_preferences_cubit.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/utils/nav_bar_clearance.dart';
 import 'package:found_it/features/auth/domain/auth_failure.dart';
 import 'package:found_it/features/auth/view/cubit/auth_cubit.dart';
 import 'package:found_it/features/profile/domain/entities/profile_failure.dart';
@@ -141,7 +142,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               16.w,
               8.h,
               16.w,
-              100.h,
+              NavBarClearance.of(context),
             ),
             children: [
               // Header Card

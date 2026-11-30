@@ -39,11 +39,24 @@ class _VerifyOwnershipScreenState extends State<VerifyOwnershipScreen> {
     }
   }
 
-  void _handleBack() {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(AppRoutes.matches);
+  void _handleBack(ClaimStatus status) {
+    switch (status) {
+      case ClaimStatus.failed:
+        context.go(AppRoutes.matches);
+      case ClaimStatus.unavailable:
+        context.go(AppRoutes.matchComparePath(widget.matchId));
+      case ClaimStatus.initial:
+      case ClaimStatus.loading:
+      case ClaimStatus.loadFailure:
+      case ClaimStatus.ready:
+      case ClaimStatus.submitting:
+      case ClaimStatus.submitFailure:
+      case ClaimStatus.passed:
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(AppRoutes.matches);
+        }
     }
   }
 
@@ -80,46 +93,55 @@ class _VerifyOwnershipScreenState extends State<VerifyOwnershipScreen> {
       },
       builder: (context, state) {
         final cubit = context.read<ClaimCubit>();
+        final isTerminal = state.status == ClaimStatus.failed ||
+            state.status == ClaimStatus.unavailable;
 
-        return Scaffold(
-          backgroundColor: theme.scaffoldBackgroundColor,
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                _ClaimHeader(onBack: _handleBack),
-                Expanded(
-                  child: switch (state.status) {
-                    ClaimStatus.initial ||
-                    ClaimStatus.loading => const _ClaimLoadingView(),
-                    ClaimStatus.loadFailure => _ClaimLoadErrorView(
-                      key: const ValueKey('claim_load_error'),
-                      onRetry: () => cubit.loadQuestions(widget.matchId),
-                    ),
-                    ClaimStatus.failed => _ClaimFailedView(
-                      key: const ValueKey('claim_failed'),
-                      onBackToMatches: _goToMatches,
-                    ),
-                    ClaimStatus.unavailable => _ClaimUnavailableView(
-                      key: const ValueKey('claim_unavailable'),
-                      onContinue: () => context.go(
-                        AppRoutes.matchComparePath(widget.matchId),
+        return PopScope(
+          canPop: !isTerminal,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            _handleBack(state.status);
+          },
+          child: Scaffold(
+            backgroundColor: theme.scaffoldBackgroundColor,
+            body: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  _ClaimHeader(onBack: () => _handleBack(state.status)),
+                  Expanded(
+                    child: switch (state.status) {
+                      ClaimStatus.initial ||
+                      ClaimStatus.loading => const _ClaimLoadingView(),
+                      ClaimStatus.loadFailure => _ClaimLoadErrorView(
+                        key: const ValueKey('claim_load_error'),
+                        onRetry: () => cubit.loadQuestions(widget.matchId),
                       ),
-                    ),
-                    ClaimStatus.ready ||
-                    ClaimStatus.submitting ||
-                    ClaimStatus.submitFailure => _ClaimQuestionsList(
-                      state: state,
-                    ),
-                    // The listener is already navigating to the chat.
-                    ClaimStatus.passed => const _ClaimLoadingView(),
-                  },
-                ),
-                if (state.status == ClaimStatus.ready ||
-                    state.status == ClaimStatus.submitting ||
-                    state.status == ClaimStatus.submitFailure)
-                  _ClaimSubmitArea(state: state, onSubmit: _confirmAndSubmit),
-              ],
+                      ClaimStatus.failed => _ClaimFailedView(
+                        key: const ValueKey('claim_failed'),
+                        onBackToMatches: _goToMatches,
+                      ),
+                      ClaimStatus.unavailable => _ClaimUnavailableView(
+                        key: const ValueKey('claim_unavailable'),
+                        onContinue: () => context.go(
+                          AppRoutes.matchComparePath(widget.matchId),
+                        ),
+                      ),
+                      ClaimStatus.ready ||
+                      ClaimStatus.submitting ||
+                      ClaimStatus.submitFailure => _ClaimQuestionsList(
+                        state: state,
+                      ),
+                      // The listener is already navigating to the chat.
+                      ClaimStatus.passed => const _ClaimLoadingView(),
+                    },
+                  ),
+                  if (state.status == ClaimStatus.ready ||
+                      state.status == ClaimStatus.submitting ||
+                      state.status == ClaimStatus.submitFailure)
+                    _ClaimSubmitArea(state: state, onSubmit: _confirmAndSubmit),
+                ],
+              ),
             ),
           ),
         );

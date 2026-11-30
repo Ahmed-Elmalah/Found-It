@@ -14,6 +14,7 @@ import 'package:found_it/features/reports/view/cubit/my_reports_state.dart';
 import 'package:found_it/features/reports/view/widgets/delete_report_dialog.dart';
 import 'package:found_it/features/reports/view/widgets/filter_tabs.dart';
 import 'package:found_it/features/reports/view/widgets/my_report_card.dart';
+import 'package:found_it/features/reports/view/widgets/type_filter_tabs.dart';
 
 /// My Reports screen (Figma P21 Light / P54 Dark).
 class MyReportsScreen extends StatefulWidget {
@@ -148,6 +149,13 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                   context.read<MyReportsCubit>().setFilter(filter);
                 },
               ),
+              SizedBox(height: 8.h),
+              TypeFilterTabs(
+                selectedType: state.selectedType,
+                onTypeSelected: (type) {
+                  context.read<MyReportsCubit>().setTypeFilter(type);
+                },
+              ),
               SizedBox(height: 12.h),
               Expanded(
                 child: _buildBody(context, state, l10n),
@@ -237,14 +245,54 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
       );
     }
 
+    final visibleReports = state.filteredReports;
+
+    if (visibleReports.isEmpty) {
+      final colors = Theme.of(context).colorScheme;
+      return Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 32.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.filter_alt_off_rounded,
+                size: 56.r,
+                color: colors.onSurfaceVariant,
+              ),
+              SizedBox(height: 16.h),
+              Text(
+                l10n.emptySearchTitle,
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w600,
+                  color: colors.onSurface,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                l10n.emptySearchMessage,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  color: colors.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return RefreshIndicator(
       onRefresh: () => context.read<MyReportsCubit>().refresh(),
       child: ListView.separated(
         padding: EdgeInsetsDirectional.fromSTEB(16.w, 4.h, 16.w, 24.h),
-        itemCount: state.reports.length,
+        itemCount: visibleReports.length,
         separatorBuilder: (_, _) => SizedBox(height: 12.h),
         itemBuilder: (context, index) {
-          final report = state.reports[index];
+          final report = visibleReports[index];
           return MyReportCard(
             report: report,
             onTap: () => context.push(AppRoutes.reportDetailsPath(report.id)),

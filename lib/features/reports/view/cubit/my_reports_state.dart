@@ -20,12 +20,20 @@ enum MyReportsFilter {
       };
 }
 
+/// Client-side Lost/Found filter applied on top of the server status filter.
+enum MyReportsTypeFilter {
+  all,
+  lost,
+  found;
+}
+
 class MyReportsState extends Equatable {
   const MyReportsState({
     this.status = MyReportsStatus.initial,
     this.reports = const [],
     this.counts = const ReportCountsEntity.empty(),
     this.selectedFilter = MyReportsFilter.all,
+    this.selectedType = MyReportsTypeFilter.all,
     this.isDeleting = false,
     this.deletingReportId,
     this.failure,
@@ -35,6 +43,7 @@ class MyReportsState extends Equatable {
   final List<ReportEntity> reports;
   final ReportCountsEntity counts;
   final MyReportsFilter selectedFilter;
+  final MyReportsTypeFilter selectedType;
   final bool isDeleting;
   final String? deletingReportId;
   final ReportFailureType? failure;
@@ -43,11 +52,22 @@ class MyReportsState extends Equatable {
   bool get isSuccess => status == MyReportsStatus.success;
   bool get isFailure => status == MyReportsStatus.failure;
 
+  /// Reports narrowed by [selectedType]. Status filtering happens on the
+  /// server (`get_my_reports(status)`), so this only looks at `report.type`.
+  List<ReportEntity> get filteredReports => switch (selectedType) {
+        MyReportsTypeFilter.all => reports,
+        MyReportsTypeFilter.lost =>
+          reports.where((report) => report.isLost).toList(growable: false),
+        MyReportsTypeFilter.found =>
+          reports.where((report) => report.isFound).toList(growable: false),
+      };
+
   MyReportsState copyWith({
     MyReportsStatus? status,
     List<ReportEntity>? reports,
     ReportCountsEntity? counts,
     MyReportsFilter? selectedFilter,
+    MyReportsTypeFilter? selectedType,
     bool? isDeleting,
     String? deletingReportId,
     ReportFailureType? Function()? failure,
@@ -57,6 +77,7 @@ class MyReportsState extends Equatable {
       reports: reports ?? this.reports,
       counts: counts ?? this.counts,
       selectedFilter: selectedFilter ?? this.selectedFilter,
+      selectedType: selectedType ?? this.selectedType,
       isDeleting: isDeleting ?? this.isDeleting,
       deletingReportId: deletingReportId ?? this.deletingReportId,
       failure: failure != null ? failure() : this.failure,
@@ -69,6 +90,7 @@ class MyReportsState extends Equatable {
         reports,
         counts,
         selectedFilter,
+        selectedType,
         isDeleting,
         deletingReportId,
         failure,
