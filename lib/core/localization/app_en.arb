@@ -566,5 +566,44 @@
   "claimUnavailableTitle": "Nothing to verify here",
   "claimUnavailableMessage": "This match doesn't need verification anymore. Open the match to see its current status.",
   "claimOpenMatch": "Open match",
-  "errorViewTitle": "Something went wrong"
+  "errorViewTitle": "Something went wrong",
+
+  "smartSearchTitle": "Smart search",
+  "smartSearchHeadline": "Describe what you lost or found",
+  "smartSearchIntro": "Write it like you'd tell a friend: where you were, when, and what it looks like.",
+  "smartSearchHint": "e.g. I was in Maadi and took the metro on Wednesday evening, and I lost a brown leather wallet...",
+  "smartSearchAiNote": "Your text is analyzed by AI (Google Gemini). Money, names and numbers stay private.",
+  "smartSearchButton": "Search with AI",
+  "smartSearchTooShort": "Write a little more so we can understand.",
+  "smartSearchAnalyzing": "Reading your description...",
+  "smartSearchFollowUpTitle": "One more question",
+  "smartSearchAnswerHint": "Your answer",
+  "smartSearchAnswer": "Send",
+  "smartSearchSkip": "Skip",
+  "smartSearchUnderstood": "What we understood",
+  "smartSearchShowingFound": "Found items",
+  "smartSearchShowingLost": "Lost items",
+  "smartSearchResults": "{count, plural, =0{No matching reports} =1{1 matching report} other{{count} matching reports}}",
+  "@smartSearchResults": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "smartSearchNoResultsSubtitle": "Nothing matches yet. Remove a filter, or report it so you get notified when it shows up.",
+  "smartSearchReportLostTitle": "Can't find it? Report it as lost",
+  "smartSearchReportFoundTitle": "Report it as found",
+  "smartSearchReportSubtitle": "We'll fill in the details from your description.",
+  "smartSearchRemaining": "{count, plural, =1{1 smart search left today} other{{count} smart searches left today}}",
+  "@smartSearchRemaining": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "smartSearchNewSearch": "New search",
+  "smartSearchDailyLimitTitle": "Daily limit reached",
+  "smartSearchDailyLimit": "You used today's smart searches. Try the normal search, or come back tomorrow.",
+  "smartSearchAiUnavailable": "Smart search is busy right now. Try again in a moment.",
+  "smartSearchSessionExpired": "Your session expired. Please log in again.",
+  "smartSearchUseNormalSearch": "Use normal search",
+  "smartSearchEditFailed": "Couldn't update the results. Try again."
 }
