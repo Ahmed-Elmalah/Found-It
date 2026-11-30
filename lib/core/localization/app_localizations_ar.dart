@@ -1303,4 +1303,126 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get recoveryErrorNetwork => 'تحقق من اتصالك بالإنترنت وحاول مرة أخرى.';
+
+  @override
+  String get smartSearchTitle => 'البحث الذكي';
+
+  @override
+  String get smartSearchHeadline => 'صف ما فقدته أو وجدته';
+
+  @override
+  String get smartSearchIntro =>
+      'اكتب كما تحكي لصديق: أين كنت، ومتى، وكيف يبدو الغرض.';
+
+  @override
+  String get smartSearchHint =>
+      'مثال: كنت في المعادي وركبت المترو يوم الأربعاء مساءً، وفقدت محفظة جلد بني...';
+
+  @override
+  String get smartSearchAiNote =>
+      'يتم تحليل النص بالذكاء الاصطناعي (Google Gemini). المبالغ والأسماء والأرقام تظل خاصة.';
+
+  @override
+  String get smartSearchButton => 'ابحث بالذكاء الاصطناعي';
+
+  @override
+  String get smartSearchTooShort => 'اكتب تفاصيل أكثر لنتمكن من الفهم.';
+
+  @override
+  String get smartSearchAnalyzing => 'جارٍ قراءة الوصف...';
+
+  @override
+  String get smartSearchFollowUpTitle => 'سؤال إضافي';
+
+  @override
+  String get smartSearchAnswerHint => 'إجابتك';
+
+  @override
+  String get smartSearchAnswer => 'إرسال';
+
+  @override
+  String get smartSearchSkip => 'تخطي';
+
+  @override
+  String get smartSearchUnderstood => 'ما فهمناه';
+
+  @override
+  String get smartSearchShowingFound => 'أغراض تم العثور عليها';
+
+  @override
+  String get smartSearchShowingLost => 'أغراض مفقودة';
+
+  @override
+  String smartSearchResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count بلاغ مطابق',
+      many: '$count بلاغًا مطابقًا',
+      few: '$count بلاغات مطابقة',
+      two: 'بلاغان مطابقان',
+      one: 'بلاغ واحد مطابق',
+      zero: 'لا توجد بلاغات مطابقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smartSearchNoResultsSubtitle =>
+      'لا يوجد تطابق حاليًا. أزل أحد الفلاتر، أو سجّل بلاغًا ليصلك إشعار عند ظهوره.';
+
+  @override
+  String get smartSearchReportLostTitle => 'لم تجده؟ سجّله كمفقود';
+
+  @override
+  String get smartSearchReportFoundTitle => 'سجّله كغرض تم العثور عليه';
+
+  @override
+  String get smartSearchReportSubtitle => 'سنملأ التفاصيل من وصفك.';
+
+  @override
+  String smartSearchRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'متبقٍ $count عملية بحث ذكي اليوم',
+      many: 'متبقٍ $count عملية بحث ذكي اليوم',
+      few: 'متبقٍ $count عمليات بحث ذكي اليوم',
+      two: 'متبقٍ بحثان ذكيان اليوم',
+      one: 'متبقٍ بحث ذكي واحد اليوم',
+      zero: 'لم يتبقَّ بحث ذكي اليوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smartSearchNewSearch => 'بحث جديد';
+
+  @override
+  String get smartSearchDailyLimitTitle => 'تم الوصول للحد اليومي';
+
+  @override
+  String get smartSearchDailyLimit =>
+      'استخدمت عمليات البحث الذكي لليوم. جرّب البحث العادي، أو عد غدًا.';
+
+  @override
+  String get smartSearchAiUnavailable =>
+      'البحث الذكي مشغول حاليًا. حاول مرة أخرى بعد قليل.';
+
+  @override
+  String get smartSearchSessionExpired =>
+      'انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get smartSearchUseNormalSearch => 'استخدم البحث العادي';
+
+  @override
+  String get smartSearchEditFailed => 'تعذر تحديث النتائج. حاول مرة أخرى.';
+
+  @override
+  String get smartSearchEntryTitle => 'صف ما فقدته';
+
+  @override
+  String get smartSearchEntrySubtitle =>
+      'بكلماتك، ودع الذكاء الاصطناعي يبحث لك';
 }

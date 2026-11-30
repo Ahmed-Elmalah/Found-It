@@ -227,6 +227,9 @@ class _ReportDetailsContent extends StatelessWidget {
       report.localizedCity(locale),
     ].where((s) => s.isNotEmpty).join(l10n.locationSeparator);
 
+    final description = report.description?.trim() ?? '';
+    final hasDescription = description.isNotEmpty;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.reportDetailsTitle),
@@ -351,40 +354,44 @@ class _ReportDetailsContent extends StatelessWidget {
                 ],
               ),
             ),
-            SizedBox(height: 16.h),
 
-            // 5. Description Card
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.4)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.reportDetailsDescription,
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                      color: colors.onSurface,
-                    ),
+            // 5. Description Card (hidden entirely when there is no text)
+            if (hasDescription) ...[
+              SizedBox(height: 16.h),
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(
+                    color: colors.outlineVariant.withValues(alpha: 0.4),
                   ),
-                  SizedBox(height: 8.h),
-                  Text(
-                    report.description?.isNotEmpty == true ? report.description! : '—',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      color: colors.onSurfaceVariant,
-                      height: 1.5,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.reportDetailsDescription,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                        color: colors.onSurface,
+                      ),
                     ),
-                  ),
-                ],
+                    SizedBox(height: 8.h),
+                    Text(
+                      description,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        color: colors.onSurfaceVariant,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
             SizedBox(height: 16.h),
 
             // 6. Private Details & Verification Questions Section

@@ -49,6 +49,7 @@ class _FakeReportsRepo implements ReportsRepository {
   String? secretDetails;
   String reportType = 'lost';
   String reportStatus = 'active';
+  String? description = 'Black leather wallet with cards';
   bool isBlocked = false;
   String? activeMatchId;
   List<ReportQuestionEntity>? customQuestions;
@@ -75,7 +76,7 @@ class _FakeReportsRepo implements ReportsRepository {
         categoryNameAr: 'محفظة',
         categoryIcon: 'wallet',
         title: 'Lost Leather Wallet',
-        description: 'Black leather wallet with cards',
+        description: description,
         type: reportType,
         status: reportStatus,
         itemDate: DateTime(2026, 11, 15),
@@ -224,6 +225,53 @@ void main() {
       expect(find.byType(StatusChip), findsNWidgets(2));
       expect(find.text('Black leather wallet with cards'), findsOneWidget);
       expect(find.text('I Found This'), findsOneWidget);
+    });
+
+    testWidgets('hides the Description card when the description is null', (
+      tester,
+    ) async {
+      fakeReportsRepo.description = null;
+
+      await pumpTestApp(
+        tester,
+        const ReportDetailsScreen(reportId: 'rep_1'),
+        padded: false,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Description'), findsNothing);
+      expect(find.text('—'), findsNothing);
+      expect(find.text('Lost Leather Wallet'), findsOneWidget);
+    });
+
+    testWidgets('hides the Description card when the description is blank', (
+      tester,
+    ) async {
+      fakeReportsRepo.description = '   ';
+
+      await pumpTestApp(
+        tester,
+        const ReportDetailsScreen(reportId: 'rep_1'),
+        padded: false,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Description'), findsNothing);
+      expect(find.text('—'), findsNothing);
+    });
+
+    testWidgets('shows the trimmed description when present', (tester) async {
+      fakeReportsRepo.description = '  Engraved initials A.K.  ';
+
+      await pumpTestApp(
+        tester,
+        const ReportDetailsScreen(reportId: 'rep_1'),
+        padded: false,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Description'), findsOneWidget);
+      expect(find.text('Engraved initials A.K.'), findsOneWidget);
     });
 
     testWidgets('renders edit icon in AppBar when user is owner', (tester) async {

@@ -351,12 +351,13 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
 
                             // ── Description (optional) ──────────────────────────
                             AppTextField(
+                              key: const ValueKey('create_report_description'),
                               label: l10n.descriptionLabel,
                               hint: l10n.descriptionHint,
                               controller: _descriptionController,
                               minLines: 3,
                               maxLines: 4,
-                              maxLength: 500,
+                              maxLength: 1000,
                               onChanged: cubit.updateDescription,
                             ),
                             SizedBox(height: 16.h),

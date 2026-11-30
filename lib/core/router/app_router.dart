@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Localizations;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -50,6 +51,8 @@ import 'package:found_it/features/reports/view/ui/my_reports_screen.dart';
 import 'package:found_it/features/reports/view/ui/report_created_screen.dart';
 import 'package:found_it/features/reports/view/ui/report_details_screen.dart';
 import 'package:found_it/features/root/view/ui/main_shell.dart';
+import 'package:found_it/features/smart_search/view/cubit/smart_search_cubit.dart';
+import 'package:found_it/features/smart_search/view/ui/smart_search_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
@@ -344,6 +347,19 @@ final GoRouter appRouter = GoRouter(
           child: VerifyOwnershipScreen(matchId: matchId),
         );
       },
+    ),
+
+    // AI Smart Search (Ahmed, story #7)
+    GoRoute(
+      path: AppRoutes.smartSearch,
+      builder: (context, state) => BlocProvider<SmartSearchCubit>(
+        create: (_) => sl<SmartSearchCubit>()
+          ..init(
+            cityId: sl<AuthCubit>().state.user!.cityId!,
+            lang: Localizations.localeOf(context).languageCode,
+          ),
+        child: const SmartSearchScreen(),
+      ),
     ),
   ],
 );

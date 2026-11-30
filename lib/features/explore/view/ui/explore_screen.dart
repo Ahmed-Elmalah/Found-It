@@ -10,6 +10,7 @@ import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/models/report_type.dart';
 import 'package:found_it/core/router/app_routes.dart';
 import 'package:found_it/core/theme/app_theme.dart';
+import 'package:found_it/core/utils/nav_bar_clearance.dart';
 import 'package:found_it/core/widgets/app_button.dart';
 import 'package:found_it/core/widgets/report_card.dart';
 import 'package:found_it/features/explore/domain/report_entity.dart';
@@ -17,6 +18,7 @@ import 'package:found_it/features/explore/view/cubit/search_cubit.dart';
 import 'package:found_it/features/explore/view/cubit/search_state.dart';
 import 'package:found_it/features/explore/view/ui/widgets/active_filter_chip.dart';
 import 'package:found_it/features/explore/view/ui/widgets/filters_bottom_sheet.dart';
+import 'package:found_it/features/smart_search/view/widgets/smart_search_entry_card.dart';
 
 /// Explore screen (Figma P19 / P52).
 ///
@@ -144,6 +146,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                     ),
                   ),
+                  // AI Smart Search (Ahmed, story #7)
+                  SizedBox(height: 12.h),
+                  const SmartSearchEntryCard(),
                   if (chips.isNotEmpty) ...[
                     SizedBox(height: 14.h),
                     SingleChildScrollView(
@@ -215,7 +220,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         SizedBox(height: 12.h),
         Expanded(
           child: ListView.separated(
-            padding: EdgeInsetsDirectional.only(bottom: 16.h),
+            padding: NavBarClearance.padding(context),
             itemCount: state.results.length,
             separatorBuilder: (_, _) => SizedBox(height: 12.h),
             itemBuilder: (context, index) =>

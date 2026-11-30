@@ -272,7 +272,10 @@ void main() {
     expect(find.text('Description'), findsOneWidget);
 
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Add details that help identify the item...'),
+      find.descendant(
+        of: find.byKey(const ValueKey('create_report_description')),
+        matching: find.byType(EditableText),
+      ),
       '  Black leather with gold buckle  ',
     );
     cubit.updateTitle('Leather Wallet');

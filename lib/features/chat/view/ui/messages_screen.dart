@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/utils/nav_bar_clearance.dart';
 import 'package:found_it/features/chat/view/cubit/chat_list_cubit.dart';
 import 'package:found_it/features/chat/view/cubit/chat_list_state.dart';
 import 'package:found_it/features/chat/view/widgets/chat_list_card.dart';
@@ -403,7 +404,12 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     // Success Chat List with Staggered Entrance Animation
                     final chats = state.filteredChats;
                     return SliverPadding(
-                      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 110.h),
+                      padding: EdgeInsets.fromLTRB(
+                        16.w,
+                        4.h,
+                        16.w,
+                        NavBarClearance.of(context),
+                      ),
                       sliver: SliverList(
                         delegate: SliverChildBuilderDelegate(
                           (context, index) {

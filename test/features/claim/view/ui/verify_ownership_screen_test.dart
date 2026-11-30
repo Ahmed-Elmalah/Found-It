@@ -370,4 +370,149 @@ void main() {
     expect(harness.repository.submitCalls, 2);
     expect(find.text('CHAT m1'), findsOneWidget);
   });
+
+  testWidgets('header back on a failed claim returns to matches', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    addTearDown(harness.dispose);
+    await harness.load();
+    harness.repository.result = const ClaimSubmissionResult(
+      passed: false,
+      matchId: 'm1',
+    );
+
+    await pumpScreen(tester, harness.cubit);
+    await answerAll(tester);
+    await confirmSubmit(tester);
+    expect(find.byKey(const ValueKey('claim_failed')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('claim_back')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('MATCHES PAGE'), findsOneWidget);
+    expect(find.byType(VerifyOwnershipScreen), findsNothing);
+  });
+
+  testWidgets('system back on a failed claim returns to matches', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    addTearDown(harness.dispose);
+    await harness.load();
+    harness.repository.result = const ClaimSubmissionResult(
+      passed: false,
+      matchId: 'm1',
+    );
+
+    await pumpScreen(tester, harness.cubit);
+    await answerAll(tester);
+    await confirmSubmit(tester);
+    expect(find.byKey(const ValueKey('claim_failed')), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('MATCHES PAGE'), findsOneWidget);
+    expect(find.byType(VerifyOwnershipScreen), findsNothing);
+  });
+
+  testWidgets('header back on an unavailable claim opens the match', (
+    tester,
+  ) async {
+    final harness = _Harness(
+      loadError: const ClaimFailure(ClaimFailureType.invalidState),
+    );
+    addTearDown(harness.dispose);
+    await harness.load();
+
+    await pumpScreen(tester, harness.cubit);
+    expect(find.byKey(const ValueKey('claim_unavailable')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('claim_back')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('MATCH m1'), findsOneWidget);
+    expect(find.byType(VerifyOwnershipScreen), findsNothing);
+  });
+
+  testWidgets('system back on an unavailable claim opens the match', (
+    tester,
+  ) async {
+    final harness = _Harness(
+      loadError: const ClaimFailure(ClaimFailureType.invalidState),
+    );
+    addTearDown(harness.dispose);
+    await harness.load();
+
+    await pumpScreen(tester, harness.cubit);
+    expect(find.byKey(const ValueKey('claim_unavailable')), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('MATCH m1'), findsOneWidget);
+    expect(find.byType(VerifyOwnershipScreen), findsNothing);
+  });
+
+  testWidgets('back on a ready claim pops the form as before', (tester) async {
+    final harness = _Harness();
+    addTearDown(harness.dispose);
+    await harness.load();
+
+    final router = GoRouter(
+      initialLocation: '/start',
+      routes: [
+        GoRoute(
+          path: '/start',
+          builder: (context, state) => Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('START PAGE'),
+                  TextButton(
+                    onPressed: () =>
+                        context.push(AppRoutes.claimVerifyPath('m1')),
+                    child: const Text('OPEN CLAIM'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.claimVerify,
+          builder: (context, state) => BlocProvider<ClaimCubit>.value(
+            value: harness.cubit,
+            child: VerifyOwnershipScreen(
+              matchId: state.pathParameters['id'] ?? '',
+            ),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.matches,
+          builder: (context, state) =>
+              const Scaffold(body: Text('MATCHES PAGE')),
+        ),
+        GoRoute(
+          path: AppRoutes.matchCompare,
+          builder: (context, state) =>
+              Scaffold(body: Text('MATCH ${state.pathParameters['id']}')),
+        ),
+      ],
+    );
+
+    await pumpTestRouterApp(tester, router);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OPEN CLAIM'));
+    await tester.pumpAndSettle();
+    expect(find.text('Verify Ownership'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('claim_back')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('START PAGE'), findsOneWidget);
+    expect(find.byType(VerifyOwnershipScreen), findsNothing);
+  });
 }

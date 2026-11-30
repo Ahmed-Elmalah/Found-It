@@ -22,6 +22,7 @@ class _FakeReportsRepo implements ReportsRepository {
 
   String? deletedReportId;
   String? queriedStatus;
+  int reportsCalls = 0;
 
   final testReports = [
     ReportEntity(
@@ -51,6 +52,7 @@ class _FakeReportsRepo implements ReportsRepository {
 
   @override
   Future<List<ReportEntity>> getMyReports({String? status}) async {
+    reportsCalls++;
     if (shouldFailReports) throw const ReportFailure(ReportFailureType.network);
     queriedStatus = status;
     if (status == null) return testReports;
@@ -106,6 +108,22 @@ class _FakeReportsRepo implements ReportsRepository {
 }
 
 void main() {
+  ReportEntity foundReport({String status = 'active'}) => ReportEntity(
+        id: 'rep_2',
+        refCode: '#RPT-1002',
+        userId: 'user_1',
+        cityId: 'city_cairo',
+        areaId: 'area_1',
+        categoryId: 'cat_1',
+        title: 'Found Phone',
+        type: 'found',
+        status: status,
+        itemDate: DateTime(2026, 11, 11),
+        createdAt: DateTime(2026, 11, 11),
+        updatedAt: DateTime(2026, 11, 11),
+        images: const [],
+      );
+
   group('MyReportsCubit', () {
     late _FakeReportsRepo repo;
     late MyReportsCubit cubit;
@@ -124,6 +142,7 @@ void main() {
     test('initial state has initial status and all filter', () {
       expect(cubit.state.status, MyReportsStatus.initial);
       expect(cubit.state.selectedFilter, MyReportsFilter.all);
+      expect(cubit.state.selectedType, MyReportsTypeFilter.all);
       expect(cubit.state.reports, isEmpty);
       expect(cubit.state.counts, const ReportCountsEntity.empty());
       expect(cubit.state.failure, isNull);
@@ -164,6 +183,50 @@ void main() {
       await pumpEventQueue();
       expect(cubit.state.selectedFilter, MyReportsFilter.recovered);
       expect(repo.queriedStatus, 'recovered');
+    });
+
+    test('setTypeFilter narrows reports client-side without a new request',
+        () async {
+      repo.testReports.add(foundReport());
+      await cubit.loadReports();
+      final callsAfterLoad = repo.reportsCalls;
+
+      cubit.setTypeFilter(MyReportsTypeFilter.lost);
+      expect(
+        cubit.state.filteredReports.map((report) => report.id),
+        ['rep_1'],
+      );
+
+      cubit.setTypeFilter(MyReportsTypeFilter.found);
+      expect(
+        cubit.state.filteredReports.map((report) => report.id),
+        ['rep_2'],
+      );
+
+      cubit.setTypeFilter(MyReportsTypeFilter.all);
+      expect(cubit.state.filteredReports.length, 2);
+
+      expect(repo.reportsCalls, callsAfterLoad);
+    });
+
+    test('type filter combines with the server status filter', () async {
+      repo.testReports.add(foundReport(status: 'matching'));
+      await cubit.loadReports();
+
+      cubit.setFilter(MyReportsFilter.matching);
+      await pumpEventQueue();
+
+      expect(cubit.state.reports.map((report) => report.id), ['rep_2']);
+      expect(repo.queriedStatus, 'matching');
+
+      cubit.setTypeFilter(MyReportsTypeFilter.lost);
+      expect(cubit.state.filteredReports, isEmpty);
+
+      cubit.setTypeFilter(MyReportsTypeFilter.found);
+      expect(
+        cubit.state.filteredReports.map((report) => report.id),
+        ['rep_2'],
+      );
     });
 
     test('deleteReport calls softDelete and reloads reports on success', () async {

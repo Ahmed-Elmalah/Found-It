@@ -2471,6 +2471,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check your internet connection and try again.'**
   String get recoveryErrorNetwork;
+
+  /// No description provided for @smartSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart search'**
+  String get smartSearchTitle;
+
+  /// No description provided for @smartSearchHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what you lost or found'**
+  String get smartSearchHeadline;
+
+  /// No description provided for @smartSearchIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Write it like you\'d tell a friend: where you were, when, and what it looks like.'**
+  String get smartSearchIntro;
+
+  /// No description provided for @smartSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. I was in Maadi and took the metro on Wednesday evening, and I lost a brown leather wallet...'**
+  String get smartSearchHint;
+
+  /// No description provided for @smartSearchAiNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your text is analyzed by AI (Google Gemini). Money, names and numbers stay private.'**
+  String get smartSearchAiNote;
+
+  /// No description provided for @smartSearchButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Search with AI'**
+  String get smartSearchButton;
+
+  /// No description provided for @smartSearchTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a little more so we can understand.'**
+  String get smartSearchTooShort;
+
+  /// No description provided for @smartSearchAnalyzing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your description...'**
+  String get smartSearchAnalyzing;
+
+  /// No description provided for @smartSearchFollowUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One more question'**
+  String get smartSearchFollowUpTitle;
+
+  /// No description provided for @smartSearchAnswerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get smartSearchAnswerHint;
+
+  /// No description provided for @smartSearchAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get smartSearchAnswer;
+
+  /// No description provided for @smartSearchSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get smartSearchSkip;
+
+  /// No description provided for @smartSearchUnderstood.
+  ///
+  /// In en, this message translates to:
+  /// **'What we understood'**
+  String get smartSearchUnderstood;
+
+  /// No description provided for @smartSearchShowingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Found items'**
+  String get smartSearchShowingFound;
+
+  /// No description provided for @smartSearchShowingLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost items'**
+  String get smartSearchShowingLost;
+
+  /// No description provided for @smartSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No matching reports} =1{1 matching report} other{{count} matching reports}}'**
+  String smartSearchResults(int count);
+
+  /// No description provided for @smartSearchNoResultsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches yet. Remove a filter, or report it so you get notified when it shows up.'**
+  String get smartSearchNoResultsSubtitle;
+
+  /// No description provided for @smartSearchReportLostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t find it? Report it as lost'**
+  String get smartSearchReportLostTitle;
+
+  /// No description provided for @smartSearchReportFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report it as found'**
+  String get smartSearchReportFoundTitle;
+
+  /// No description provided for @smartSearchReportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll fill in the details from your description.'**
+  String get smartSearchReportSubtitle;
+
+  /// No description provided for @smartSearchRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 smart search left today} other{{count} smart searches left today}}'**
+  String smartSearchRemaining(int count);
+
+  /// No description provided for @smartSearchNewSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'New search'**
+  String get smartSearchNewSearch;
+
+  /// No description provided for @smartSearchDailyLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily limit reached'**
+  String get smartSearchDailyLimitTitle;
+
+  /// No description provided for @smartSearchDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You used today\'s smart searches. Try the normal search, or come back tomorrow.'**
+  String get smartSearchDailyLimit;
+
+  /// No description provided for @smartSearchAiUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart search is busy right now. Try again in a moment.'**
+  String get smartSearchAiUnavailable;
+
+  /// No description provided for @smartSearchSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Please log in again.'**
+  String get smartSearchSessionExpired;
+
+  /// No description provided for @smartSearchUseNormalSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Use normal search'**
+  String get smartSearchUseNormalSearch;
+
+  /// No description provided for @smartSearchEditFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update the results. Try again.'**
+  String get smartSearchEditFailed;
+
+  /// No description provided for @smartSearchEntryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what you lost'**
+  String get smartSearchEntryTitle;
+
+  /// No description provided for @smartSearchEntrySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'In your own words, and let AI find it'**
+  String get smartSearchEntrySubtitle;
 }
 
 class _AppLocalizationsDelegate
