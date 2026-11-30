@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
+import 'package:found_it/core/utils/nav_bar_clearance.dart';
 
 class ChatListEmptyView extends StatelessWidget {
   const ChatListEmptyView({
@@ -65,7 +66,11 @@ class ChatListEmptyView extends StatelessWidget {
             : onExplore);
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 28.w),
+      padding: EdgeInsetsDirectional.only(
+        start: 28.w,
+        end: 28.w,
+        bottom: NavBarClearance.of(context),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,

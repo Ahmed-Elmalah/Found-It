@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:found_it/core/utils/nav_bar_clearance.dart';
+
 class HomeShimmerView extends StatelessWidget {
   const HomeShimmerView({super.key});
 
@@ -50,7 +52,7 @@ class HomeShimmerView extends StatelessWidget {
           for (int i = 0; i < 4; i++)
             _buildCardSkeleton(baseColor, cardBg, isDark),
 
-          SizedBox(height: 110.h),
+          SizedBox(height: NavBarClearance.of(context)),
         ],
       )
           .animate(onPlay: (controller) => controller.repeat())

@@ -110,6 +110,28 @@ class _FakeReportsRepo implements ReportsRepository {
 }
 
 void main() {
+  ReportEntity buildReport({
+    required String id,
+    required String title,
+    required String type,
+    String status = 'active',
+  }) =>
+      ReportEntity(
+        id: id,
+        refCode: '#RPT-$id',
+        userId: 'user_1',
+        cityId: 'city_cairo',
+        areaId: 'area_1',
+        categoryId: 'cat_1',
+        title: title,
+        type: type,
+        status: status,
+        itemDate: DateTime(2026, 11, 10),
+        createdAt: DateTime(2026, 11, 10),
+        updatedAt: DateTime(2026, 11, 10),
+        images: const [],
+      );
+
   group('MyReportsScreen Widget Test', () {
     testWidgets('displays title, filter tabs and empty state when no reports', (tester) async {
       final repo = _FakeReportsRepo(reports: []);
@@ -174,7 +196,13 @@ void main() {
 
       expect(find.byType(MyReportCard), findsOneWidget);
       expect(find.byType(StatusChip), findsNWidgets(2));
-      expect(find.text('Lost'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(MyReportCard),
+          matching: find.text('Lost'),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.descendant(
           of: find.byType(MyReportCard),
@@ -187,6 +215,92 @@ void main() {
       expect(find.text('Delete Report'), findsOneWidget);
 
       await cubit.close();
+    });
+
+    testWidgets('Lost/Found chips filter the loaded reports', (tester) async {
+      final repo = _FakeReportsRepo(
+        reports: [
+          buildReport(
+            id: 'rep_1',
+            title: 'Black Leather Wallet',
+            type: 'lost',
+          ),
+          buildReport(id: 'rep_2', title: 'Found Keys', type: 'found'),
+        ],
+      );
+      final cubit = MyReportsCubit(
+        GetMyReportsUseCase(repo),
+        GetMyReportsCountsUseCase(repo),
+        SoftDeleteReportUseCase(repo),
+      );
+      addTearDown(cubit.close);
+
+      await pumpTestApp(
+        tester,
+        BlocProvider<MyReportsCubit>.value(
+          value: cubit,
+          child: const MyReportsScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MyReportCard), findsNWidgets(2));
+
+      await tester.tap(find.byKey(const ValueKey('my_reports_type_found')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MyReportCard), findsOneWidget);
+      expect(find.text('Found Keys'), findsOneWidget);
+      expect(find.text('Black Leather Wallet'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('my_reports_type_lost')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MyReportCard), findsOneWidget);
+      expect(find.text('Black Leather Wallet'), findsOneWidget);
+      expect(find.text('Found Keys'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('my_reports_type_all')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MyReportCard), findsNWidgets(2));
+    });
+
+    testWidgets('an empty type result shows the filtered empty state', (
+      tester,
+    ) async {
+      final repo = _FakeReportsRepo(
+        reports: [
+          buildReport(
+            id: 'rep_1',
+            title: 'Black Leather Wallet',
+            type: 'lost',
+          ),
+        ],
+      );
+      final cubit = MyReportsCubit(
+        GetMyReportsUseCase(repo),
+        GetMyReportsCountsUseCase(repo),
+        SoftDeleteReportUseCase(repo),
+      );
+      addTearDown(cubit.close);
+
+      await pumpTestApp(
+        tester,
+        BlocProvider<MyReportsCubit>.value(
+          value: cubit,
+          child: const MyReportsScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('my_reports_type_found')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MyReportCard), findsNothing);
+      expect(find.text('No matching reports found.'), findsOneWidget);
+      expect(find.text('Try adjusting your search filters.'), findsOneWidget);
+      expect(find.text('No reports yet'), findsNothing);
     });
 
     testWidgets('delete flow opens dialog, deletes report, and refreshes list', (tester) async {

@@ -77,6 +77,12 @@ class MyReportsCubit extends Cubit<MyReportsState> {
     loadReports(filter: filter);
   }
 
+  /// Narrows the already loaded reports by Lost/Found without another request.
+  void setTypeFilter(MyReportsTypeFilter filter) {
+    if (state.selectedType == filter) return;
+    emit(state.copyWith(selectedType: filter));
+  }
+
   Future<bool> deleteReport(String reportId) async {
     emit(state.copyWith(
       isDeleting: true,

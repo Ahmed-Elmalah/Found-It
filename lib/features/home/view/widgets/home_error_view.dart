@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
+import 'package:found_it/core/utils/nav_bar_clearance.dart';
 
 class HomeErrorView extends StatefulWidget {
   const HomeErrorView({
@@ -215,7 +216,7 @@ class _HomeErrorViewState extends State<HomeErrorView> {
               .fadeIn(delay: 350.ms, duration: 350.ms)
               .scale(curve: Curves.easeOutBack),
 
-          SizedBox(height: 120.h),
+          SizedBox(height: NavBarClearance.of(context)),
         ],
       ),
     );
