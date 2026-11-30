@@ -117,6 +117,11 @@ import 'package:found_it/features/reports/domain/use_cases/update_report_use_cas
 import 'package:found_it/features/reports/view/cubit/create_report_cubit.dart';
 import 'package:found_it/features/reports/view/cubit/my_reports_cubit.dart';
 import 'package:found_it/features/reports/view/cubit/report_details_cubit.dart';
+import 'package:found_it/features/smart_search/data/smart_search_remote_data_source.dart';
+import 'package:found_it/features/smart_search/data/smart_search_repository_impl.dart';
+import 'package:found_it/features/smart_search/domain/repositories/smart_search_repository.dart';
+import 'package:found_it/features/smart_search/domain/use_cases/smart_search_use_cases.dart';
+import 'package:found_it/features/smart_search/view/cubit/smart_search_cubit.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -179,6 +184,30 @@ Future<void> configureDependencies() async {
   _registerMatches();
   _registerClaim();
   _registerRecovery();
+  _registerSmartSearch();
+}
+
+// ---------------------------------------------------------------------
+// AI Smart Search (Ahmed, story #7) — reuses Explore's categories / areas
+// ---------------------------------------------------------------------
+void _registerSmartSearch() {
+  sl
+    ..registerLazySingleton<SmartSearchRemoteDataSource>(
+      () => SmartSearchRemoteDataSourceImpl(sl()),
+    )
+    ..registerLazySingleton<SmartSearchRepository>(
+      () => SmartSearchRepositoryImpl(remoteDataSource: sl()),
+    )
+    ..registerLazySingleton(() => AnalyzeDescriptionUseCase(sl()))
+    ..registerLazySingleton(() => RefineSmartSearchUseCase(sl()))
+    ..registerFactory(
+      () => SmartSearchCubit(
+        analyzeDescription: sl(),
+        refineSearch: sl(),
+        getCategories: sl<explore.GetCategoriesUseCase>(),
+        getCityAreas: sl<explore.GetCityAreasUseCase>(),
+      ),
+    );
 }
 
 // ---------------------------------------------------------------------

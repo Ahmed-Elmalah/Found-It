@@ -1291,4 +1291,114 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorViewTitle => 'Something went wrong';
+
+  @override
+  String get smartSearchTitle => 'Smart search';
+
+  @override
+  String get smartSearchHeadline => 'Describe what you lost or found';
+
+  @override
+  String get smartSearchIntro =>
+      'Write it like you\'d tell a friend: where you were, when, and what it looks like.';
+
+  @override
+  String get smartSearchHint =>
+      'e.g. I was in Maadi and took the metro on Wednesday evening, and I lost a brown leather wallet...';
+
+  @override
+  String get smartSearchAiNote =>
+      'Your text is analyzed by AI (Google Gemini). Money, names and numbers stay private.';
+
+  @override
+  String get smartSearchButton => 'Search with AI';
+
+  @override
+  String get smartSearchTooShort => 'Write a little more so we can understand.';
+
+  @override
+  String get smartSearchAnalyzing => 'Reading your description...';
+
+  @override
+  String get smartSearchFollowUpTitle => 'One more question';
+
+  @override
+  String get smartSearchAnswerHint => 'Your answer';
+
+  @override
+  String get smartSearchAnswer => 'Send';
+
+  @override
+  String get smartSearchSkip => 'Skip';
+
+  @override
+  String get smartSearchUnderstood => 'What we understood';
+
+  @override
+  String get smartSearchShowingFound => 'Found items';
+
+  @override
+  String get smartSearchShowingLost => 'Lost items';
+
+  @override
+  String smartSearchResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matching reports',
+      one: '1 matching report',
+      zero: 'No matching reports',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smartSearchNoResultsSubtitle =>
+      'Nothing matches yet. Remove a filter, or report it so you get notified when it shows up.';
+
+  @override
+  String get smartSearchReportLostTitle => 'Can\'t find it? Report it as lost';
+
+  @override
+  String get smartSearchReportFoundTitle => 'Report it as found';
+
+  @override
+  String get smartSearchReportSubtitle =>
+      'We\'ll fill in the details from your description.';
+
+  @override
+  String smartSearchRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count smart searches left today',
+      one: '1 smart search left today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smartSearchNewSearch => 'New search';
+
+  @override
+  String get smartSearchDailyLimitTitle => 'Daily limit reached';
+
+  @override
+  String get smartSearchDailyLimit =>
+      'You used today\'s smart searches. Try the normal search, or come back tomorrow.';
+
+  @override
+  String get smartSearchAiUnavailable =>
+      'Smart search is busy right now. Try again in a moment.';
+
+  @override
+  String get smartSearchSessionExpired =>
+      'Your session expired. Please log in again.';
+
+  @override
+  String get smartSearchUseNormalSearch => 'Use normal search';
+
+  @override
+  String get smartSearchEditFailed =>
+      'Couldn\'t update the results. Try again.';
 }

@@ -44,4 +44,7 @@ abstract final class AppRoutes {
   /// Verify Ownership Questions (Mohamed, story #6) — /matches/:id/verify
   static const claimVerify = '/matches/:id/verify';
   static String claimVerifyPath(String id) => '/matches/$id/verify';
+
+  /// AI Smart Search (Ahmed, story #7) — describe what you lost / found.
+  static const smartSearch = '/smart-search';
 }
