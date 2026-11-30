@@ -26,6 +26,7 @@ Sprint 1 functions (feeds, my reports, profile, areas...) are still in
 8. [Story #5: Notifications and push (Mohamed)](#8-story-5-notifications-and-push-mohamed)
 9. [Who uses what](#9-who-uses-what)
 10. [Story #6: Ownership verification questions](#10-story-6-ownership-verification-questions)
+11. [Story #7: AI Smart Search](#11-story-7-ai-smart-search-ahmed)
 
 ---
 
@@ -73,16 +74,38 @@ refuses new messages.
 | Answer verification questions | The **lost-side** user of the match, once, while `claim_status = pending` |
 | Send messages / photos | Both users, but only when `claim_status` is `not_required` or `passed` |
 
-### Match engine (automatic)
+### Match engine (automatic, smart matching)
 
-When a report is created, the database looks for reports that are:
+> Updated in `sql/14_smart_matching.sql`. The app does not call anything new:
+> matches still arrive through `get_my_matches` + the `potential_match` notification.
+
+When a report is **created or edited** (title, description, category, city, area, date or
+photos), the database sends it to the Edge Function `embed-report`. Gemini reads the text
+and the photos (never the private details), then the database looks for reports that are:
 
 - the **opposite type** (lost ↔ found),
 - the **same category** and **same city**,
-- with an **item date within 3 days**,
-- from **another user**, still `active` or `matching`, and not deleted.
+- with an **item date within 7 days**,
+- from **another user**, still `active` or `matching`, and not deleted,
 
-Every hit becomes a `potential` match, and both users get a `potential_match` notification.
+and gives every pair a **score from 0 to 100**. Only pairs with a score of **55 or more**
+become a `potential` match. Both users get a `potential_match` notification.
+
+**The score:**
+
+| Part | Points | How |
+|---|---|---|
+| Text | 55 | How close the **meaning** of the two reports is (category + title + description). Arabic and English work together: "محفظة جلد بني" ≈ "brown leather wallet" |
+| Date | 25 | Same day = 25, then less each day, 0 after 7 days |
+| Area | 20 | Same area = 20, otherwise 0 |
+| Photo bonus | +15 | Only when both reports have photos that really look alike. Photos never lower the score |
+
+The total is capped at 100. Two different items of the same category (a phone and a game
+controller) score 0 on text, so they can't reach 55 and are **not matched any more**.
+
+If Gemini is down, the text part falls back to **Arabic-aware keywords** (أ/إ/آ, ة/ه, ى/ي,
+"ال", common words removed), so matching never stops. A match appears a few seconds after
+the report is saved, not instantly.
 
 Story #6 exceptions:
 
@@ -90,13 +113,9 @@ Story #6 exceptions:
 - When the Found report has questions, the match starts with `claim_status = pending` and
   the **finder is not notified** yet. He gets `claim_passed` when the owner answers correctly.
 
-**Similarity score:**
-
-```
-50 + 30 (same area) + 20 - 5 × days apart  ->  55..100
-```
-
-Example: same area, 1 day apart = **95%**.
+**For Ahmed (SQL Editor only):** `select public.debug_match('<lost id>', '<found id>');` shows
+every part of the score. `request_missing_embeddings()` and `rescore_auto_matches()` are
+one-time tools (see the comments in `14_smart_matching.sql`).
 
 ---
 
@@ -727,3 +746,70 @@ answered twice.
 | Questions | ✅ with the correct answers | ✅ without the answers (`get_claim_questions`) |
 | Other users | `has_questions` + `questions_count` only | |
 | Blocked user | | `i_am_blocked = true`, can't claim again, never auto-matched again |
+
+---
+
+## 11. Story #7: AI Smart Search (Ahmed)
+
+> SQL: `sql/16_ai_search.sql`. Edge Function: `functions/ai-search` (Verify JWT **on**).
+
+The user writes what happened in their own words. Gemini turns it into filters + a draft
+report, and the server returns the best matching reports, ranked by meaning.
+
+### Call it
+
+```dart
+final res = await supabase.functions.invoke('ai-search', body: {
+  'mode': 'analyze',
+  'text': 'كنت في المعادي ووسط البلد ... وضاعت مني محفظة بني فيها 200 جنيه',
+  'city_id': selectedCityId,          // optional, default = the user's city
+  'answers': [                         // optional, the follow-up answers so far (max 2)
+    {'question': 'هي المحفظة جلد ولا قماش؟', 'answer': 'جلد'},
+  ],
+});
+```
+
+`mode: 'analyze'` counts against the **daily limit (20 per user)**. After a filter chip
+changes, send `mode: 'search'` with the (edited) `filters` and `draft` from the last
+response: it only searches again and is **not** counted.
+
+### Response (`analyze`)
+
+```json
+{
+  "intent": "lost",
+  "follow_up_question": null,
+  "missing": [],
+  "filters": {
+    "city_id": "uuid", "search_type": "found", "category_id": "uuid",
+    "area_ids": ["uuid", "uuid"], "date_from": "2026-11-25", "date_to": "2026-11-25",
+    "keywords": ["محفظة", "بني", "جلد", "wallet"]
+  },
+  "draft": {
+    "type": "lost", "title": "محفظة جلد بني",
+    "description": "محفظة بني ضاعت في المترو بين المعادي ووسط البلد",
+    "private_details": "فيها 200 جنيه وبطاقة باسم أحمد",
+    "category_id": "uuid", "city_id": "uuid", "area_id": "uuid", "item_date": "2026-11-25"
+  },
+  "results": [ /* report_details rows, same shape as search_reports */ ],
+  "remaining_today": 17
+}
+```
+
+- `intent`: `lost` → `search_type = found` (results are Found reports), `found` → Lost
+  reports, `unclear` → both.
+- `follow_up_question`: show it, send the answer back in `answers` with `mode: 'analyze'`.
+  Never more than 2.
+- `draft`: pre-fill Create Report with it ("Report it as Lost"). Money, names on cards and
+  numbers are already in `private_details`, never in `description`.
+- Photos are **optional for Lost reports** (`images` can be `{}`), still 1..4 for Found.
+
+### Errors (HTTP status + `{"error": code}`)
+
+| Status | `error` | Show |
+|---|---|---|
+| 400 | `bad_request` | Text too short / too long (5..2000) |
+| 401 | `unauthorized` | Session expired, log in again |
+| 429 | `daily_limit` | "You used today's smart searches, try normal search" |
+| 503 | `ai_unavailable` | "Smart search is busy, try normal search" |
+| 500 | `internal` | Generic error + Retry |
