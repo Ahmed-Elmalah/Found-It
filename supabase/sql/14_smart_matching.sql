@@ -65,17 +65,37 @@ immutable
 set search_path = ''
 as $$ select 55 $$;
 
--- Gemini cosine similarity -> 0..1
---   unrelated items still get ~0.5, near-identical items ~0.85+,
---   so 0.55 .. 0.85 is stretched to 0 .. 1
-create or replace function public._cosine_to_score(p_cos double precision)
+-- Gemini TEXT cosine similarity -> 0..1
+--   Measured on real reports (2026-11-30). Only same-category pairs are
+--   ever compared, and the category name is part of the text, so:
+--     different items, same category   0.75 .. 0.83   -> ~0
+--     same kind of item                0.88 .. 0.90   -> ~0.5
+--     same item / same words           0.95 .. 1.00   -> 1
+--   so 0.82 .. 0.95 is stretched to 0 .. 1
+create or replace function public._text_cos_to_score(p_cos double precision)
 returns numeric
 language sql
 immutable
 set search_path = ''
 as $$
-  select greatest(0, least(1, (coalesce(p_cos, 0) - 0.55) / 0.30))::numeric;
+  select greatest(0, least(1, (coalesce(p_cos, 0) - 0.82) / 0.13))::numeric;
 $$;
+
+-- Gemini IMAGE cosine similarity -> 0..1
+--   unrelated photos 0.42 .. 0.61 (photos of people up to ~0.76),
+--   two different photos of the same kind of item ~0.5 (not reliable),
+--   the same / near-identical photo ~1.0
+--   so only clearly similar photos count: 0.70 .. 0.95 -> 0 .. 1
+create or replace function public._image_cos_to_score(p_cos double precision)
+returns numeric
+language sql
+immutable
+set search_path = ''
+as $$
+  select greatest(0, least(1, (coalesce(p_cos, 0) - 0.70) / 0.25))::numeric;
+$$;
+
+drop function if exists public._cosine_to_score(double precision);
 
 
 -- ---------------------------------------------------------------------
@@ -151,8 +171,10 @@ $$;
 
 -- ---------------------------------------------------------------------
 -- Score of one Lost/Found pair, with every part (for debugging)
---   with photos on both sides:  text 40 + image 20 + date 20 + area 20
---   otherwise:                  text 55             + date 25 + area 20
+--   text 55 + date 25 + area 20                       (0 .. 100)
+--   + photo bonus up to 15 when both photos look alike (capped at 100)
+--   Photos never LOWER the score: two different photos of the same item
+--   look as different to Gemini as two unrelated items.
 -- ---------------------------------------------------------------------
 create or replace function public._match_breakdown(a public.reports, b public.reports)
 returns jsonb
@@ -169,7 +191,7 @@ declare
   v_score       numeric;
 begin
   if a.text_embedding is not null and b.text_embedding is not null then
-    v_text := public._cosine_to_score(
+    v_text := public._text_cos_to_score(
       1 - (a.text_embedding operator(extensions.<=>) b.text_embedding));
     v_text_source := 'ai';
   else
@@ -180,18 +202,14 @@ begin
   end if;
 
   if a.image_embedding is not null and b.image_embedding is not null then
-    v_image := public._cosine_to_score(
+    v_image := public._image_cos_to_score(
       1 - (a.image_embedding operator(extensions.<=>) b.image_embedding));
   end if;
 
   v_date := greatest(0, 1 - abs(a.item_date - b.item_date) / 7.0);
   v_area := case when a.area_id = b.area_id then 1 else 0 end;
 
-  if v_image is null then
-    v_score := 55 * v_text + 25 * v_date + 20 * v_area;
-  else
-    v_score := 40 * v_text + 20 * v_image + 20 * v_date + 20 * v_area;
-  end if;
+  v_score := 55 * v_text + 25 * v_date + 20 * v_area + 15 * coalesce(v_image, 0);
 
   return jsonb_build_object(
     'score',       least(100, round(v_score))::int,
@@ -483,7 +501,8 @@ $$;
 -- PART E: permissions - nothing here is callable from the app
 -- =====================================================================
 revoke execute on function public._match_min_score()                          from public, anon, authenticated;
-revoke execute on function public._cosine_to_score(double precision)          from public, anon, authenticated;
+revoke execute on function public._text_cos_to_score(double precision)        from public, anon, authenticated;
+revoke execute on function public._image_cos_to_score(double precision)       from public, anon, authenticated;
 revoke execute on function public._normalize_text(text)                       from public, anon, authenticated;
 revoke execute on function public._keywords(text)                             from public, anon, authenticated;
 revoke execute on function public._keyword_similarity(text, text)             from public, anon, authenticated;
