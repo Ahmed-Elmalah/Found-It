@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/constants/app_durations.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/utils/nav_bar_clearance.dart';
 import 'package:found_it/features/explore/domain/get_categories_use_case.dart';
 import 'package:found_it/features/explore/domain/get_city_areas_use_case.dart';
@@ -40,6 +41,10 @@ Future<SearchCubit> _pump(
           child: const ExploreScreen(),
         ),
       ),
+      GoRoute(
+        path: '/smart-search',
+        builder: (_, _) => const Scaffold(body: Text('SMART SEARCH PAGE')),
+      ),
     ],
   );
   await pumpTestRouterApp(tester, router, dark: dark, rtl: rtl);
@@ -67,6 +72,17 @@ void main() {
     expect(find.text('Lost'), findsWidgets);
     expect(find.text('Zamalek, Cairo'), findsWidgets);
     expect(find.text('Cairo'), findsOneWidget); // city chip
+  });
+
+  testWidgets('the smart search card opens AI Smart Search', (tester) async {
+    SafeNavigation.resetForTest();
+    await _pump(tester);
+
+    expect(find.text('Describe what you lost'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('smart_search_entry')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('SMART SEARCH PAGE'), findsOneWidget);
   });
 
   testWidgets('reserves clearance for the floating nav bar below results', (

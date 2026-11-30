@@ -605,5 +605,7 @@
   "smartSearchAiUnavailable": "Smart search is busy right now. Try again in a moment.",
   "smartSearchSessionExpired": "Your session expired. Please log in again.",
   "smartSearchUseNormalSearch": "Use normal search",
-  "smartSearchEditFailed": "Couldn't update the results. Try again."
+  "smartSearchEditFailed": "Couldn't update the results. Try again.",
+  "smartSearchEntryTitle": "Describe what you lost",
+  "smartSearchEntrySubtitle": "In your own words, and let AI find it"
 }

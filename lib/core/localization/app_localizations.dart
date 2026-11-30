@@ -2609,6 +2609,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t update the results. Try again.'**
   String get smartSearchEditFailed;
+
+  /// No description provided for @smartSearchEntryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what you lost'**
+  String get smartSearchEntryTitle;
+
+  /// No description provided for @smartSearchEntrySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'In your own words, and let AI find it'**
+  String get smartSearchEntrySubtitle;
 }
 
 class _AppLocalizationsDelegate
