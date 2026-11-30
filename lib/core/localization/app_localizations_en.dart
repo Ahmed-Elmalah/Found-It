@@ -1401,4 +1401,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get smartSearchEditFailed =>
       'Couldn\'t update the results. Try again.';
+
+  @override
+  String get smartSearchEntryTitle => 'Describe what you lost';
+
+  @override
+  String get smartSearchEntrySubtitle =>
+      'In your own words, and let AI find it';
 }

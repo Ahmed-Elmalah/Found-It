@@ -468,5 +468,7 @@
   "smartSearchAiUnavailable": "البحث الذكي مشغول حاليًا. حاول مرة أخرى بعد قليل.",
   "smartSearchSessionExpired": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
   "smartSearchUseNormalSearch": "استخدم البحث العادي",
-  "smartSearchEditFailed": "تعذر تحديث النتائج. حاول مرة أخرى."
+  "smartSearchEditFailed": "تعذر تحديث النتائج. حاول مرة أخرى.",
+  "smartSearchEntryTitle": "صف ما فقدته",
+  "smartSearchEntrySubtitle": "بكلماتك، ودع الذكاء الاصطناعي يبحث لك"
 }

@@ -18,6 +18,7 @@ import 'package:found_it/features/explore/view/cubit/search_cubit.dart';
 import 'package:found_it/features/explore/view/cubit/search_state.dart';
 import 'package:found_it/features/explore/view/ui/widgets/active_filter_chip.dart';
 import 'package:found_it/features/explore/view/ui/widgets/filters_bottom_sheet.dart';
+import 'package:found_it/features/smart_search/view/widgets/smart_search_entry_card.dart';
 
 /// Explore screen (Figma P19 / P52).
 ///
@@ -145,6 +146,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                     ),
                   ),
+                  // AI Smart Search (Ahmed, story #7)
+                  SizedBox(height: 12.h),
+                  const SmartSearchEntryCard(),
                   if (chips.isNotEmpty) ...[
                     SizedBox(height: 14.h),
                     SingleChildScrollView(
