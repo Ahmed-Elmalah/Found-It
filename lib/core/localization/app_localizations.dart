@@ -2435,6 +2435,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open match'**
   String get claimOpenMatch;
+
+  /// No description provided for @errorViewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorViewTitle;
 }
 
 class _AppLocalizationsDelegate

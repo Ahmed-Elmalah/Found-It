@@ -1288,4 +1288,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get claimOpenMatch => 'Open match';
+
+  @override
+  String get errorViewTitle => 'Something went wrong';
 }
