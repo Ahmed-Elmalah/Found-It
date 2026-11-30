@@ -566,5 +566,10 @@
   "claimUnavailableTitle": "Nothing to verify here",
   "claimUnavailableMessage": "This match doesn't need verification anymore. Open the match to see its current status.",
   "claimOpenMatch": "Open match",
-  "errorViewTitle": "Something went wrong"
+  "errorViewTitle": "Something went wrong",
+  "discardReportTitle": "Discard this report?",
+  "discardReportMessage": "Your changes will be lost.",
+  "keepEditing": "Keep editing",
+  "discard": "Discard",
+  "recoveryErrorNetwork": "Check your internet connection and try again."
 }

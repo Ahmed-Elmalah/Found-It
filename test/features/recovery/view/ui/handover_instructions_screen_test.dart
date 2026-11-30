@@ -1,7 +1,13 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
+import 'package:found_it/core/router/app_routes.dart';
 import 'package:found_it/features/recovery/domain/entities/handover_contact_entity.dart';
+import 'package:found_it/features/recovery/domain/entities/recovery_failure.dart';
 import 'package:found_it/features/recovery/domain/repositories/recovery_repository.dart';
 import 'package:found_it/features/recovery/domain/use_cases/get_match_contact_use_case.dart';
 import 'package:found_it/features/recovery/domain/use_cases/mark_item_recovered_use_case.dart';
@@ -17,13 +23,23 @@ import '../../../../helpers/test_app.dart';
 
 class _FakeRecoveryRepo implements RecoveryRepository {
   final HandoverContactEntity contact;
+  Completer<void>? recoverCompleter;
+  Object? recoverError;
+
   _FakeRecoveryRepo(this.contact);
 
   @override
   Future<HandoverContactEntity> getMatchContact(String matchId) async => contact;
 
   @override
-  Future<void> markItemRecovered(String matchId) async {}
+  Future<void> markItemRecovered(String matchId) async {
+    if (recoverCompleter != null) {
+      await recoverCompleter!.future;
+    }
+    if (recoverError != null) {
+      throw recoverError!;
+    }
+  }
 }
 
 void main() {
@@ -85,6 +101,7 @@ void main() {
         getMatchContact: GetMatchContactUseCase(fakeRepo),
         markItemRecovered: MarkItemRecoveredUseCase(fakeRepo),
       );
+      addTearDown(cubit.close);
 
       await pumpTestApp(
         tester,
@@ -100,6 +117,70 @@ void main() {
 
       expect(find.text('Handover instructions'), findsWidgets);
       expect(find.text('Ahmed Hassan'), findsOneWidget);
+    });
+
+    testWidgets(
+        'keeps handover content visible with loading while submitting and shows SnackBar on error',
+        (tester) async {
+      final fakeRepo = _FakeRecoveryRepo(mockContact)
+        ..recoverCompleter = Completer<void>();
+      final cubit = RecoveryCubit(
+        getMatchContact: GetMatchContactUseCase(fakeRepo),
+        markItemRecovered: MarkItemRecoveredUseCase(fakeRepo),
+      );
+      addTearDown(cubit.close);
+      await cubit.loadContact('match_123');
+
+      final router = GoRouter(
+        initialLocation: AppRoutes.handoverPath('match_123'),
+        routes: [
+          GoRoute(
+            path: AppRoutes.handover,
+            builder: (_, state) => BlocProvider<RecoveryCubit>.value(
+              value: cubit,
+              child: HandoverInstructionsScreen(
+                matchId: state.pathParameters['matchId'],
+              ),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.myReports,
+            builder: (_, _) => const Scaffold(body: Text('MY REPORTS')),
+          ),
+        ],
+      );
+
+      await pumpTestRouterApp(tester, router);
+      await tester.pumpAndSettle();
+
+      // Confirm recovery
+      await tester.tap(find.text('Mark as Item Recovered'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm'));
+      await tester.pump();
+
+      // Content stays visible while submitting & button shows loading
+      expect(find.byType(VerifiedContactCard), findsOneWidget);
+      expect(find.text('Ahmed Hassan'), findsOneWidget);
+      expect(find.byType(SafetyGuidelineTile), findsWidgets);
+      final loadingBtn = tester.widget<MarkRecoveredButton>(
+        find.byType(MarkRecoveredButton),
+      );
+      expect(loadingBtn.isLoading, isTrue);
+
+      // Fail the RPC -> SnackBar appears & content remains visible with button re-enabled
+      fakeRepo.recoverError =
+          const RecoveryFailure(RecoveryFailureType.invalidState);
+      fakeRepo.recoverCompleter!.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('This item or match is already closed.'), findsOneWidget);
+      expect(find.byType(VerifiedContactCard), findsOneWidget);
+      expect(find.text('Ahmed Hassan'), findsOneWidget);
+      final readyBtn = tester.widget<MarkRecoveredButton>(
+        find.byType(MarkRecoveredButton),
+      );
+      expect(readyBtn.isLoading, isFalse);
     });
   });
 }

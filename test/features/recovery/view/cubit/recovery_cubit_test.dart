@@ -98,6 +98,33 @@ void main() {
       expect(error.failureType, RecoveryFailureType.invalidState);
     });
 
+    test('confirmRecovery preserves loaded contact across submitting, success and error states',
+        () async {
+      await cubit.loadContact('match_123');
+
+      final emitted = <RecoveryState>[];
+      final sub = cubit.stream.listen(emitted.add);
+
+      final ok = await cubit.confirmRecovery('match_123');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ok, isTrue);
+      expect(emitted[0], isA<RecoverySubmitting>());
+      expect((emitted[0] as RecoverySubmitting).contact, repo.sampleContact);
+      expect(emitted[1], isA<RecoverySuccess>());
+      expect((emitted[1] as RecoverySuccess).contact, repo.sampleContact);
+
+      repo.shouldFailRecover = true;
+      final fail = await cubit.confirmRecovery('match_123');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(fail, isFalse);
+      expect(emitted.last, isA<RecoveryError>());
+      expect((emitted.last as RecoveryError).contact, repo.sampleContact);
+
+      await sub.cancel();
+    });
+
     test('confirmRecovery notifies reportsChangedNotifier on success', () async {
       final notifier = ReportsChangedNotifier();
       var notified = false;

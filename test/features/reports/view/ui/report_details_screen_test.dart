@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +19,7 @@ import 'package:found_it/features/matches/domain/use_cases/reject_match_use_case
 import 'package:found_it/features/matches/view/cubit/matches_cubit.dart';
 import 'package:found_it/features/matches/view/widgets/potential_matches_section.dart';
 import 'package:found_it/features/recovery/domain/entities/handover_contact_entity.dart';
+import 'package:found_it/features/recovery/domain/entities/recovery_failure.dart';
 import 'package:found_it/features/recovery/domain/repositories/recovery_repository.dart';
 import 'package:found_it/features/recovery/domain/use_cases/get_match_contact_use_case.dart';
 import 'package:found_it/features/recovery/domain/use_cases/mark_item_recovered_use_case.dart';
@@ -147,12 +150,20 @@ class _FakeMatchesRepo implements MatchesRepository {
 class _FakeRecoveryRepo implements RecoveryRepository {
   bool markItemRecoveredCalled = false;
   String? lastRecoveredMatchId;
+  Completer<void>? recoverCompleter;
+  Object? recoverError;
 
   @override
   Future<HandoverContactEntity> getMatchContact(String matchId) =>
       throw UnimplementedError();
   @override
   Future<void> markItemRecovered(String matchId) async {
+    if (recoverCompleter != null) {
+      await recoverCompleter!.future;
+    }
+    if (recoverError != null) {
+      throw recoverError!;
+    }
     markItemRecoveredCalled = true;
     lastRecoveredMatchId = matchId;
   }
@@ -447,11 +458,74 @@ void main() {
     });
 
     testWidgets(
-        'owner view renders MarkRecoveredButton when activeMatchId or matches exist',
+        'owner view hides MarkRecoveredButton when only non-verified matches exist',
         (tester) async {
       fakeReportsRepo.isOwner = true;
       fakeReportsRepo.activeMatchId = 'match_rec_1';
-      fakeReportsRepo.reportStatus = 'active';
+      fakeReportsRepo.reportStatus = 'matching';
+      fakeMatchesRepo.matches = [
+        MatchEntity(
+          matchId: 'match_potential',
+          status: 'potential',
+          similarity: 88,
+          source: 'auto',
+          ownershipVerified: false,
+          iAmFinder: true,
+          createdAt: DateTime(2026, 11, 20),
+          otherUserName: 'Omar Tarek',
+        ),
+        MatchEntity(
+          matchId: 'match_chatting',
+          status: 'chatting',
+          similarity: 90,
+          source: 'auto',
+          ownershipVerified: false,
+          iAmFinder: true,
+          createdAt: DateTime(2026, 11, 20),
+          otherUserName: 'Sara Ali',
+        ),
+      ];
+
+      await pumpTestApp(
+        tester,
+        const ReportDetailsScreen(reportId: 'rep_1'),
+        padded: false,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MarkRecoveredButton), findsNothing);
+    });
+
+    testWidgets(
+        'owner view renders MarkRecoveredButton for verified match, shows loading, handles error SnackBar, and refreshes on success',
+        (tester) async {
+      fakeReportsRepo.isOwner = true;
+      fakeReportsRepo.reportStatus = 'matching';
+      fakeMatchesRepo.matches = [
+        MatchEntity(
+          matchId: 'match_potential',
+          status: 'potential',
+          similarity: 80,
+          source: 'auto',
+          ownershipVerified: false,
+          iAmFinder: true,
+          createdAt: DateTime(2026, 11, 20),
+          otherUserName: 'Omar Tarek',
+        ),
+        MatchEntity(
+          matchId: 'match_verified_1',
+          status: 'verified',
+          similarity: 95,
+          source: 'auto',
+          ownershipVerified: true,
+          iAmFinder: true,
+          createdAt: DateTime(2026, 11, 20),
+          otherUserName: 'Mona K.',
+        ),
+      ];
+      fakeRecoveryRepo.recoverCompleter = Completer<void>();
+      fakeRecoveryRepo.recoverError =
+          const RecoveryFailure(RecoveryFailureType.invalidState);
 
       await pumpTestApp(
         tester,
@@ -464,6 +538,41 @@ void main() {
       await tester.ensureVisible(markRecFinder);
       await tester.pumpAndSettle();
       expect(markRecFinder, findsOneWidget);
+
+      // Tap button and confirm dialog -> loading state shown
+      await tester.tap(find.text('Mark as Item Recovered'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm'));
+      await tester.pump();
+
+      expect(
+        tester.widget<MarkRecoveredButton>(markRecFinder).isLoading,
+        isTrue,
+      );
+
+      // Fail RPC -> shows localized SnackBar
+      fakeRecoveryRepo.recoverCompleter!.complete();
+      await tester.pumpAndSettle();
+      expect(
+        find.text('This item or match is already closed.'),
+        findsOneWidget,
+      );
+
+      // Retry and succeed -> uses verified match id and refreshes details
+      fakeRecoveryRepo.recoverError = null;
+      fakeRecoveryRepo.recoverCompleter = Completer<void>();
+      await tester.tap(find.text('Mark as Item Recovered'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm'));
+      await tester.pump();
+
+      fakeReportsRepo.reportStatus = 'recovered';
+      fakeRecoveryRepo.recoverCompleter!.complete();
+      await tester.pumpAndSettle();
+
+      expect(fakeRecoveryRepo.markItemRecoveredCalled, isTrue);
+      expect(fakeRecoveryRepo.lastRecoveredMatchId, 'match_verified_1');
+      expect(find.byType(MarkRecoveredButton), findsNothing);
     });
 
     testWidgets(

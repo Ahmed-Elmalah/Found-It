@@ -1291,4 +1291,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorViewTitle => 'Something went wrong';
+
+  @override
+  String get discardReportTitle => 'Discard this report?';
+
+  @override
+  String get discardReportMessage => 'Your changes will be lost.';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get recoveryErrorNetwork =>
+      'Check your internet connection and try again.';
 }
