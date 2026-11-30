@@ -438,5 +438,6 @@
   "claimBackToMatches": "العودة إلى التطابقات",
   "claimUnavailableTitle": "لا يوجد ما يتم التحقق منه",
   "claimUnavailableMessage": "هذا التطابق لم يعد يحتاج إلى تحقق. افتح التطابق لمعرفة حالته الحالية.",
-  "claimOpenMatch": "فتح التطابق"
+  "claimOpenMatch": "فتح التطابق",
+  "errorViewTitle": "حدث خطأ ما"
 }

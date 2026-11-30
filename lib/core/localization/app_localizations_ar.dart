@@ -1285,4 +1285,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get claimOpenMatch => 'فتح التطابق';
+
+  @override
+  String get errorViewTitle => 'حدث خطأ ما';
 }

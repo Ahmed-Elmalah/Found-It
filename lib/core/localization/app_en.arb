@@ -565,5 +565,6 @@
   "claimBackToMatches": "Back to matches",
   "claimUnavailableTitle": "Nothing to verify here",
   "claimUnavailableMessage": "This match doesn't need verification anymore. Open the match to see its current status.",
-  "claimOpenMatch": "Open match"
+  "claimOpenMatch": "Open match",
+  "errorViewTitle": "Something went wrong"
 }
