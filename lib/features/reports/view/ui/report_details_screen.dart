@@ -10,8 +10,11 @@ import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/models/report_status.dart';
 import 'package:found_it/core/models/report_type.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/theme/app_colors.dart';
 import 'package:found_it/core/widgets/app_button.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
 import 'package:found_it/core/widgets/status_chip.dart';
 import 'package:found_it/features/matches/domain/entities/match_entity.dart';
 import 'package:found_it/features/matches/view/cubit/matches_cubit.dart';
@@ -65,9 +68,9 @@ class _ReportDetailsView extends StatelessWidget {
       context.read<ReportDetailsCubit>().resetClaimStatus();
 
       if (result.isClaimPending) {
-        context.push(AppRoutes.claimVerifyPath(result.matchId));
+        context.pushOnce(AppRoutes.claimVerifyPath(result.matchId));
       } else {
-        context.push(AppRoutes.chatPath(result.matchId));
+        context.pushOnce(AppRoutes.chatPath(result.matchId));
       }
     } else if (state.claimStatus == ClaimStatus.failure) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -93,9 +96,7 @@ class _ReportDetailsView extends StatelessWidget {
             appBar: AppBar(
               title: Text(l10n.reportDetailsTitle),
             ),
-            body: const Center(
-              child: CircularProgressIndicator(),
-            ),
+            body: const AppShimmerDetails(),
           );
         }
 
@@ -151,34 +152,9 @@ class _ReportDetailsView extends StatelessWidget {
             appBar: AppBar(
               title: Text(l10n.reportDetailsTitle),
             ),
-            body: Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24.w),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      size: 64.r,
-                      color: colors.error,
-                    ),
-                    SizedBox(height: 16.h),
-                    Text(
-                      l10n.chatErrorUnknown,
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w600,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                    SizedBox(height: 16.h),
-                    AppButton(
-                      label: l10n.retry,
-                      onPressed: () => context.read<ReportDetailsCubit>().refresh(),
-                    ),
-                  ],
-                ),
-              ),
+            body: AppErrorView(
+              message: l10n.connectionErrorMessage,
+              onRetry: () => context.read<ReportDetailsCubit>().refresh(),
             ),
           );
         }
@@ -240,7 +216,7 @@ class _ReportDetailsContent extends StatelessWidget {
               icon: const Icon(Icons.edit_outlined),
               tooltip: l10n.editReportTitle,
               onPressed: () async {
-                final edited = await context.push<bool>(
+                final edited = await context.pushOnce<bool>(
                   AppRoutes.editReport,
                   extra: report.toReportEntity(),
                 );
@@ -455,7 +431,7 @@ class _ReportDetailsContent extends StatelessWidget {
                   label: l10n.editReportTitle,
                   variant: AppButtonVariant.outlined,
                   onPressed: () async {
-                    final edited = await context.push<bool>(
+                    final edited = await context.pushOnce<bool>(
                       AppRoutes.editReport,
                       extra: report.toReportEntity(),
                     );
@@ -522,10 +498,10 @@ class _ReportDetailsContent extends StatelessWidget {
                       PotentialMatchesSection(
                         matches: matches,
                         onViewAll: () {
-                          context.push('${AppRoutes.matches}?reportId=${report.id}');
+                          context.pushOnce('${AppRoutes.matches}?reportId=${report.id}');
                         },
                         onSelectMatch: (MatchEntity match) {
-                          context.push(AppRoutes.matchComparePath(match.matchId), extra: match);
+                          context.pushOnce(AppRoutes.matchComparePath(match.matchId), extra: match);
                         },
                       ),
                     ],
@@ -691,7 +667,7 @@ class _NonOwnerBottomBar extends StatelessWidget {
       button = AppButton(
         label: l10n.openChat,
         onPressed: () {
-          context.push(AppRoutes.chatPath(report.myMatchId!));
+          context.pushOnce(AppRoutes.chatPath(report.myMatchId!));
         },
       );
     } else {

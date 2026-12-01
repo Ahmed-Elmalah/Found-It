@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/theme/app_theme.dart';
 import 'package:found_it/core/widgets/status_chip.dart';
 import 'package:found_it/features/matches/domain/entities/match_entity.dart';
@@ -196,7 +196,7 @@ class MatchCard extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: onAnswerQuestions ??
                       () => context
-                          .push(AppRoutes.claimVerifyPath(match.matchId)),
+                          .pushOnce(AppRoutes.claimVerifyPath(match.matchId)),
                   icon: Icon(Icons.quiz_outlined, size: 17.r),
                   style: FilledButton.styleFrom(
                     padding: EdgeInsets.symmetric(vertical: 10.h),

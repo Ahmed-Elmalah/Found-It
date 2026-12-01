@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:found_it/core/widgets/app_shimmer.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/router/app_routes.dart';
@@ -111,6 +113,9 @@ void main() {
         ),
         padded: false,
       );
+      // the loading shimmer starts its animation on the next tick
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.byType(AppShimmerList), findsOneWidget);
 
       cubit.emit(const HandoverContactLoaded(mockContact));
       await tester.pump();

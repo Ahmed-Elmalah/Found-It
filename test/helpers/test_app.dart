@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/theme/app_theme.dart';
 
 /// Pumps [child] the way the real app shows it: app theme, translations
@@ -29,6 +30,8 @@ Future<void> pumpTestApp(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
+  // pushOnce's 600 ms cooldown is static: start every test without it.
+  SafeNavigation.resetForTest();
   await tester.pumpWidget(
     ScreenUtilInit(
       designSize: const Size(390, 844),
@@ -77,6 +80,8 @@ Future<void> pumpTestRouterApp(
   addTearDown(tester.view.reset);
   addTearDown(router.dispose);
 
+  // pushOnce's 600 ms cooldown is static: start every test without it.
+  SafeNavigation.resetForTest();
   await tester.pumpWidget(
     ScreenUtilInit(
       designSize: const Size(390, 844),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:found_it/core/widgets/app_error_view.dart';
 import 'package:found_it/core/di/injection.dart';
 import 'package:found_it/core/events/reports_changed_notifier.dart';
 import 'package:found_it/core/router/app_routes.dart';
@@ -45,6 +46,7 @@ import '../../../../helpers/test_app.dart';
 
 class _FakeReportsRepo implements ReportsRepository {
   bool notFound = false;
+  bool offline = false;
   bool isOwner = false;
   bool hasPrivateDetails = false;
   String? secretDetails;
@@ -96,6 +98,9 @@ class _FakeReportsRepo implements ReportsRepository {
   Future<ReportDetailsEntity> getReportDetails(String reportId) async {
     if (notFound) {
       throw const ReportFailure(ReportFailureType.notFound);
+    }
+    if (offline) {
+      throw const ReportFailure(ReportFailureType.network);
     }
     return report;
   }
@@ -287,6 +292,27 @@ void main() {
 
       expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
       expect(find.text('I Found This'), findsNothing);
+    });
+
+    testWidgets('a failed load shows the shared error view; Retry reloads', (
+      tester,
+    ) async {
+      fakeReportsRepo.offline = true;
+
+      await pumpTestApp(
+        tester,
+        const ReportDetailsScreen(reportId: 'rep_1'),
+        padded: false,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppErrorView), findsOneWidget);
+
+      fakeReportsRepo.offline = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppErrorView), findsNothing);
     });
 
     testWidgets('renders not found state when report does not exist', (tester) async {

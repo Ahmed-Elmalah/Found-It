@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
 import 'package:found_it/features/recovery/domain/entities/handover_contact_entity.dart';
 import 'package:found_it/features/recovery/view/cubit/recovery_cubit.dart';
 import 'package:found_it/features/recovery/view/cubit/recovery_state.dart';
@@ -94,7 +96,7 @@ class _HandoverCubitView extends StatelessWidget {
                 ),
               ),
             ),
-            body: const Center(child: CircularProgressIndicator()),
+            body: const AppShimmerList.tiles(itemCount: 4),
           );
         }
 
@@ -122,37 +124,11 @@ class _HandoverCubitView extends StatelessWidget {
                 ),
               ),
             ),
-            body: Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 32.w),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      size: 48.r,
-                      color: colors.error,
-                    ),
-                    SizedBox(height: 14.h),
-                    Text(
-                      mapRecoveryErrorMessage(state.failureType, l10n),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w600,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                    SizedBox(height: 16.h),
-                    if (matchId != null)
-                      FilledButton.tonal(
-                        onPressed: () =>
-                            context.read<RecoveryCubit>().loadContact(matchId!),
-                        child: Text(l10n.retry),
-                      ),
-                  ],
-                ),
-              ),
+            body: AppErrorView(
+              message: mapRecoveryErrorMessage(state.failureType, l10n),
+              onRetry: matchId == null
+                  ? null
+                  : () => context.read<RecoveryCubit>().loadContact(matchId!),
             ),
           );
         }
