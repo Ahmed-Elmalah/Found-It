@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/widgets/app_button.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
 
 import 'package:found_it/features/reports/domain/entities/area_entity.dart';
 import 'package:found_it/features/reports/domain/entities/category_entity.dart';
@@ -12,6 +17,7 @@ import 'package:found_it/features/reports/domain/entities/manual_match_result_en
 import 'package:found_it/features/reports/domain/entities/report_counts_entity.dart';
 import 'package:found_it/features/reports/domain/entities/report_details_entity.dart';
 import 'package:found_it/features/reports/domain/entities/report_entity.dart';
+import 'package:found_it/features/reports/domain/entities/report_failure.dart';
 import 'package:found_it/features/reports/domain/repositories/reports_repository.dart';
 import 'package:found_it/features/reports/domain/use_cases/get_categories_use_case.dart';
 import 'package:found_it/features/reports/domain/use_cases/get_city_areas_use_case.dart';
@@ -25,6 +31,11 @@ import '../../../../helpers/test_app.dart';
 class _FakeEditRepo implements ReportsRepository {
   String? updatedTitle;
   String? updatedPrivateDetails;
+  bool shouldFailInit = false;
+  int getCategoriesCalls = 0;
+  int updateCalls = 0;
+  Completer<List<CategoryEntity>>? pendingCategories;
+  Completer<void>? pendingUpdate;
 
   final categories = const [
     CategoryEntity(id: 'cat_1', nameEn: 'Wallet', nameAr: 'محفظة', icon: 'wallet'),
@@ -35,7 +46,12 @@ class _FakeEditRepo implements ReportsRepository {
   ];
 
   @override
-  Future<List<CategoryEntity>> getCategories() async => categories;
+  Future<List<CategoryEntity>> getCategories() async {
+    getCategoriesCalls++;
+    if (pendingCategories != null) return pendingCategories!.future;
+    if (shouldFailInit) throw const ReportFailure(ReportFailureType.network);
+    return categories;
+  }
 
   @override
   Future<List<AreaEntity>> getCityAreas({required String cityId, required String lang}) async =>
@@ -53,6 +69,8 @@ class _FakeEditRepo implements ReportsRepository {
     String? privateDetails,
     List<Map<String, dynamic>>? questions,
   }) async {
+    updateCalls++;
+    if (pendingUpdate != null) await pendingUpdate!.future;
     updatedTitle = title;
     updatedPrivateDetails = privateDetails;
     return ReportEntity(
@@ -100,6 +118,7 @@ void main() {
     late EditReportCubit cubit;
 
     setUp(() {
+      SafeNavigation.resetForTest();
       report = ReportEntity(
         id: 'rep_1',
         refCode: '#RPT-1001',
@@ -332,6 +351,88 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(VerificationQuestionsForm), findsOneWidget);
+    });
+
+    testWidgets('shows AppShimmerDetails while loading initial data', (tester) async {
+      final completer = Completer<List<CategoryEntity>>();
+      repo.pendingCategories = completer;
+
+      await pumpTestApp(
+        tester,
+        BlocProvider<EditReportCubit>.value(
+          value: cubit,
+          child: EditReportScreen(report: report),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(AppShimmerDetails), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      completer.complete(repo.categories);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('shows AppErrorView when init fails and retries via cubit', (tester) async {
+      repo.shouldFailInit = true;
+
+      await pumpTestApp(
+        tester,
+        BlocProvider<EditReportCubit>.value(
+          value: cubit,
+          child: EditReportScreen(report: report),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(repo.getCategoriesCalls, 1);
+      expect(find.byType(AppErrorView), findsOneWidget);
+
+      repo.shouldFailInit = false;
+      await tester.tap(find.byKey(const ValueKey('app_error_retry')));
+      await tester.pumpAndSettle();
+
+      expect(repo.getCategoriesCalls, 2);
+      expect(find.text('Black Leather Wallet'), findsOneWidget);
+    });
+
+    testWidgets('fast double tap on Save changes submits only once', (tester) async {
+      final updateCompleter = Completer<void>();
+      repo.pendingUpdate = updateCompleter;
+
+      final router = GoRouter(
+        initialLocation: '/reports/edit',
+        routes: [
+          GoRoute(
+            path: '/reports',
+            builder: (_, _) => const Scaffold(body: Text('Reports Page')),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (_, _) => BlocProvider<EditReportCubit>.value(
+                  value: cubit,
+                  child: EditReportScreen(report: report),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+
+      await pumpTestRouterApp(tester, router);
+      await tester.pumpAndSettle();
+
+      final saveBtn = find.byType(AppButton);
+      await tester.tap(saveBtn);
+      await tester.pump();
+      await tester.tap(saveBtn, warnIfMissed: false);
+
+      updateCompleter.complete();
+      await tester.pumpAndSettle();
+
+      expect(repo.updateCalls, 1);
+      expect(find.text('Reports Page'), findsOneWidget);
     });
   });
 }

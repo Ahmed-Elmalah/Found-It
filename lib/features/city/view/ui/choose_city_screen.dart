@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
 import 'package:found_it/core/widgets/app_button.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
+import 'package:found_it/core/widgets/app_staggered.dart';
 import 'package:found_it/core/widgets/error_banner.dart';
 import 'package:found_it/features/auth/view/cubit/auth_cubit.dart';
 import 'package:found_it/features/city/view/cubit/city_cubit.dart';
@@ -70,7 +73,7 @@ class ChooseCityScreen extends StatelessWidget {
                             message: l10n.locationRequiredMessage,
                           ),
                           SizedBox(height: 16.h),
-                        ] else if (isGeneralError) ...[
+                        ] else if (isGeneralError && state.cities.isNotEmpty) ...[
                           ErrorBanner(
                             title: l10n.genericErrorTitle,
                             message: l10n.genericErrorMessage,
@@ -78,22 +81,21 @@ class ChooseCityScreen extends StatelessWidget {
                           SizedBox(height: 16.h),
                         ],
                         if (state.isLoading)
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 40.h),
-                            child: const Center(
-                              child: CircularProgressIndicator(),
+                          SizedBox(
+                            height: 320.h,
+                            child: const AppShimmerList.tiles(
+                              itemCount: 4,
+                              padding: EdgeInsets.zero,
                             ),
                           )
                         else if (state.cities.isEmpty &&
                             state.status == CityStatus.failure)
                           Padding(
-                            padding: EdgeInsets.symmetric(vertical: 40.h),
-                            child: Center(
-                              child: TextButton.icon(
-                                onPressed: cubit.loadCities,
-                                icon: const Icon(Icons.refresh),
-                                label: Text(l10n.retry),
-                              ),
+                            padding: EdgeInsets.symmetric(vertical: 24.h),
+                            child: AppErrorView(
+                              message: l10n.genericErrorMessage,
+                              onRetry: cubit.loadCities,
+                              compact: true,
                             ),
                           )
                         else
@@ -104,7 +106,7 @@ class ChooseCityScreen extends StatelessWidget {
                               isSelected:
                                   state.selectedCityId == state.cities[i].id,
                               onTap: () => cubit.selectCity(state.cities[i].id),
-                            ),
+                            ).staggered(i),
                           ],
                         const Spacer(),
                         SizedBox(height: 24.h),

@@ -7,6 +7,9 @@ import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/models/notification_type.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
 import 'package:found_it/features/notifications/domain/entities/notification_entity.dart';
 import 'package:found_it/features/notifications/domain/entities/notifications_failure.dart';
 import 'package:found_it/features/notifications/domain/repositories/notifications_repository.dart';
@@ -95,6 +98,10 @@ class _Harness {
 }
 
 void main() {
+  setUp(() {
+    SafeNavigation.resetForTest();
+  });
+
   Future<void> pumpScreen(
     WidgetTester tester,
     NotificationsCubit cubit, {
@@ -362,6 +369,26 @@ void main() {
     expect(find.text('No notifications yet'), findsOneWidget);
   });
 
+  testWidgets('shows AppShimmerList while loading', (tester) async {
+    final completer = Completer<List<NotificationEntity>>();
+    final repo = _FakeNotificationsRepository();
+    final cubit = NotificationsCubit(
+      getMyNotifications: GetMyNotificationsUseCase(_CompleterNotifRepo(completer)),
+      markNotificationsRead: MarkNotificationsReadUseCase(repo),
+      watchNotifications: WatchNotificationsUseCase(repo),
+    );
+    addTearDown(() async {
+      await cubit.close();
+      await repo.realtime.close();
+    });
+
+    await pumpScreen(tester, cubit);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(AppShimmerList), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   testWidgets('shows the error state and retries successfully', (tester) async {
     final harness = _Harness(
       loadError: const NotificationsFailure(NotificationsFailureType.network),
@@ -373,15 +400,69 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('notifications_error')), findsOneWidget);
+    expect(find.byType(AppErrorView), findsOneWidget);
     expect(find.text("Couldn't load notifications"), findsOneWidget);
 
     harness.repository.loadError = null;
     harness.repository.notifications = [
       _notification(id: 'n1', actorName: 'Mona K.'),
     ];
-    await tester.tap(find.byKey(const ValueKey('notifications_retry')));
+    await tester.tap(find.byKey(const ValueKey('app_error_retry')));
     await tester.pumpAndSettle();
 
     expect(find.text('New message from Mona K.'), findsOneWidget);
   });
+
+  testWidgets('fast double tap on notification pushes only one route', (
+    tester,
+  ) async {
+    var chatBuildCount = 0;
+    final entity = _notification(
+      id: 'n_double',
+      type: NotificationType.newMessage,
+      matchId: 'm_double',
+    );
+    final harness = _Harness(notifications: [entity]);
+    addTearDown(harness.dispose);
+    await harness.load();
+
+    final router = GoRouter(
+      initialLocation: AppRoutes.notifications,
+      routes: [
+        GoRoute(
+          path: AppRoutes.notifications,
+          builder: (_, _) => BlocProvider<NotificationsCubit>.value(
+            value: harness.cubit,
+            child: const NotificationsScreen(),
+          ),
+        ),
+        GoRoute(
+          path: '/chat/:matchId',
+          builder: (_, state) {
+            chatBuildCount++;
+            return Scaffold(body: Text('CHAT ${state.pathParameters['matchId']}'));
+          },
+        ),
+      ],
+    );
+
+    await pumpTestRouterApp(tester, router);
+    await tester.pumpAndSettle();
+
+    final cardFinder = find.byKey(const ValueKey('notification_n_double'));
+    await tester.tap(cardFinder);
+    await tester.tap(cardFinder);
+    await tester.pumpAndSettle();
+
+    expect(find.text('CHAT m_double'), findsOneWidget);
+    expect(chatBuildCount, 1);
+  });
+}
+
+class _CompleterNotifRepo extends _FakeNotificationsRepository {
+  _CompleterNotifRepo(this._completer);
+  final Completer<List<NotificationEntity>> _completer;
+
+  @override
+  Future<List<NotificationEntity>> getMyNotifications() => _completer.future;
 }

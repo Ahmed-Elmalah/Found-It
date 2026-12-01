@@ -4,8 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
 import 'package:found_it/features/matches/domain/entities/match_entity.dart';
 import 'package:found_it/features/matches/domain/entities/match_report_summary.dart';
+import 'package:found_it/features/matches/domain/entities/matches_failure.dart';
 import 'package:found_it/features/matches/domain/repositories/matches_repository.dart';
 import 'package:found_it/features/matches/domain/use_cases/get_match_details_use_case.dart';
 import 'package:found_it/features/matches/domain/use_cases/get_my_matches_count_use_case.dart';
@@ -20,13 +24,20 @@ import '../../../../helpers/test_app.dart';
 
 class _FakeMatchesRepo implements MatchesRepository {
   final MatchEntity match;
+  bool shouldFail = false;
+  int loadDetailsCalls = 0;
+
   _FakeMatchesRepo(this.match);
 
   @override
   Future<List<MatchEntity>> getMyMatches({String? reportId}) async => [match];
 
   @override
-  Future<MatchEntity> getMatchDetails(String matchId) async => match;
+  Future<MatchEntity> getMatchDetails(String matchId) async {
+    loadDetailsCalls++;
+    if (shouldFail) throw const MatchesFailure(MatchesFailureType.network);
+    return match;
+  }
 
   @override
   Future<void> rejectMatch(String matchId) async {}
@@ -82,6 +93,7 @@ void main() {
     );
 
     setUp(() {
+      SafeNavigation.resetForTest();
       fakeRepo = _FakeMatchesRepo(mockMatch);
       cubit = MatchesCubit(
         getMyMatches: GetMyMatchesUseCase(fakeRepo),
@@ -210,6 +222,96 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('VERIFY:match_789'), findsOneWidget);
+    });
+
+    testWidgets('shows AppShimmerDetails while loading match details',
+        (tester) async {
+      final loadingCubit = MatchesCubit(
+        getMyMatches: GetMyMatchesUseCase(fakeRepo),
+        getMatchDetails: GetMatchDetailsUseCase(fakeRepo),
+        rejectMatchUseCase: RejectMatchUseCase(fakeRepo),
+        getMyMatchesCount: GetMyMatchesCountUseCase(fakeRepo),
+      );
+      addTearDown(loadingCubit.close);
+
+      await pumpTestApp(
+        tester,
+        BlocProvider.value(
+          value: loadingCubit,
+          child: const MatchCompareScreen(matchId: 'match_123'),
+        ),
+        padded: false,
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(AppShimmerDetails), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('shows AppErrorView on error and retries loadDetails',
+        (tester) async {
+      fakeRepo.shouldFail = true;
+      final errorCubit = MatchesCubit(
+        getMyMatches: GetMyMatchesUseCase(fakeRepo),
+        getMatchDetails: GetMatchDetailsUseCase(fakeRepo),
+        rejectMatchUseCase: RejectMatchUseCase(fakeRepo),
+        getMyMatchesCount: GetMyMatchesCountUseCase(fakeRepo),
+      );
+      addTearDown(errorCubit.close);
+
+      await errorCubit.loadDetails('match_123');
+      expect(fakeRepo.loadDetailsCalls, 1);
+
+      await pumpTestApp(
+        tester,
+        BlocProvider.value(
+          value: errorCubit,
+          child: const MatchCompareScreen(matchId: 'match_123'),
+        ),
+        padded: false,
+      );
+
+      expect(find.byType(AppErrorView), findsOneWidget);
+
+      fakeRepo.shouldFail = false;
+      await tester.tap(find.byKey(const ValueKey('app_error_retry')));
+      await tester.pumpAndSettle();
+
+      expect(fakeRepo.loadDetailsCalls, 2);
+      expect(find.text('MacBook Pro 14"'), findsOneWidget);
+    });
+
+    testWidgets('fast double tap on Start chat pushes only one route',
+        (tester) async {
+      var chatBuildCount = 0;
+      final router = GoRouter(
+        initialLocation: AppRoutes.matchComparePath('match_123'),
+        routes: [
+          GoRoute(
+            path: AppRoutes.matchCompare,
+            builder: (_, _) => wrapWithCubit(
+              MatchCompareScreen(matchId: 'match_123', match: mockMatch),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.chat,
+            builder: (_, _) {
+              chatBuildCount++;
+              return const Scaffold(body: Text('CHAT SCREEN'));
+            },
+          ),
+        ],
+      );
+
+      await pumpTestRouterApp(tester, router);
+
+      final startChatButton = find.text('Start chat');
+      await tester.tap(startChatButton);
+      await tester.tap(startChatButton);
+      await tester.pumpAndSettle();
+
+      expect(find.text('CHAT SCREEN'), findsOneWidget);
+      expect(chatBuildCount, 1);
     });
   });
 }
