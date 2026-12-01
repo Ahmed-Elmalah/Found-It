@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/models/report_type.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/theme/app_theme.dart';
 import 'package:found_it/core/utils/nav_bar_clearance.dart';
 import 'package:found_it/core/widgets/app_button.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
+import 'package:found_it/core/widgets/app_staggered.dart';
 import 'package:found_it/core/widgets/report_card.dart';
 import 'package:found_it/features/explore/domain/report_entity.dart';
 import 'package:found_it/features/explore/view/cubit/search_cubit.dart';
@@ -84,14 +87,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
+      // Explore is a bottom-nav tab (nothing to go back to), so no back button.
       appBar: AppBar(
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, size: 24.r),
-          onPressed: () {
-            if (context.canPop()) context.pop();
-          },
-        ),
-        titleSpacing: 4.w,
+        automaticallyImplyLeading: false,
+        titleSpacing: AppSizes.pagePadding.w,
         title: Text(
           l10n.exploreTitle,
           style: TextStyle(
@@ -182,10 +181,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
     switch (state.status) {
       case SearchStatus.initial:
       case SearchStatus.loading:
-        return const Center(child: CircularProgressIndicator());
+        return AppShimmerList(
+          key: const ValueKey('explore_loading'),
+          itemCount: 4,
+          padding: EdgeInsets.zero,
+          bottomSpacing: NavBarClearance.of(context),
+        );
       case SearchStatus.failure:
-        return _FailureView(
-          l10n: l10n,
+        return AppErrorView(
+          title: l10n.searchFailedTitle,
+          message: l10n.searchFailedMessage,
           onRetry: context.read<SearchCubit>().search,
         );
       case SearchStatus.empty:
@@ -224,7 +229,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             itemCount: state.results.length,
             separatorBuilder: (_, _) => SizedBox(height: 12.h),
             itemBuilder: (context, index) =>
-                _buildCard(state.results[index], l10n),
+                _buildCard(state.results[index], l10n).staggered(index),
           ),
         ),
       ],
@@ -240,7 +245,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       cityName: report.cityName(l10n.localeName),
       date: report.itemDate,
       imageUrl: report.primaryImageUrl,
-      onTap: () => context.push(AppRoutes.reportDetailsPath(report.id)),
+      onTap: () => context.pushOnce(AppRoutes.reportDetailsPath(report.id)),
     );
   }
 
@@ -331,55 +336,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   static String? _formatDate(DateTime? value) {
     if (value == null) return null;
     return value.toIso8601String().split('T').first;
-  }
-}
-
-class _FailureView extends StatelessWidget {
-  const _FailureView({required this.l10n, required this.onRetry});
-
-  final AppLocalizations l10n;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24.w),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.cloud_off_rounded,
-              size: 56.r,
-              color: colors.onSurfaceVariant,
-            ),
-            SizedBox(height: 16.h),
-            Text(
-              l10n.searchFailedTitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colors.onSurface,
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            SizedBox(height: 6.h),
-            Text(
-              l10n.searchFailedMessage,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 14.sp),
-            ),
-            SizedBox(height: 20.h),
-            SizedBox(
-              width: 180.w,
-              child: AppButton(label: l10n.retry, onPressed: onRetry),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 

@@ -283,4 +283,55 @@ void main() {
     await _pump();
     expect(cubit.state.status, AuthStatus.authenticated);
   });
+
+  group('reloadUser (app opened offline)', () {
+    test('loads the profile once the connection is back', () async {
+      final repo = _FakeAuthRepository(session: true)
+        ..profileError = const AuthFailure(AuthFailureType.network);
+      final cubit = _cubit(repo);
+      await cubit.start();
+      expect(cubit.state.user, isNull);
+
+      repo
+        ..profileError = null
+        ..user = _withCity;
+      await cubit.reloadUser();
+
+      expect(cubit.state.status, AuthStatus.authenticated);
+      expect(cubit.state.user, _withCity);
+      expect(cubit.state.hasCity, isTrue);
+      await cubit.close();
+    });
+
+    test('still offline -> stays logged in with no profile, no throw',
+        () async {
+      final repo = _FakeAuthRepository(session: true)
+        ..profileError = const AuthFailure(AuthFailureType.network);
+      final cubit = _cubit(repo);
+      await cubit.start();
+
+      await cubit.reloadUser();
+
+      expect(cubit.state.status, AuthStatus.authenticated);
+      expect(cubit.state.user, isNull);
+      await cubit.close();
+    });
+
+    test('does nothing when logged out or the profile is already loaded',
+        () async {
+      final loggedOut = _cubit(_FakeAuthRepository());
+      await loggedOut.start();
+      await loggedOut.reloadUser();
+      expect(loggedOut.state.status, AuthStatus.unauthenticated);
+      await loggedOut.close();
+
+      final repo = _FakeAuthRepository(session: true, user: _withCity);
+      final loaded = _cubit(repo);
+      await loaded.start();
+      repo.user = _noCity; // would change the state if it reloaded
+      await loaded.reloadUser();
+      expect(loaded.state.user, _withCity);
+      await loaded.close();
+    });
+  });
 }

@@ -68,6 +68,9 @@ class _FakeChatRepository implements ChatRepository {
   Future<int> getUnreadMessagesCount() async => 3;
 
   @override
+  Stream<void> watchIncomingMessages() => const Stream.empty();
+
+  @override
   Stream<List<ChatMessageEntity>> getMessages(String matchId) =>
       Stream.value(messagesToReturn);
 

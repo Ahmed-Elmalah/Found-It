@@ -1305,6 +1305,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recoveryErrorNetwork => 'تحقق من اتصالك بالإنترنت وحاول مرة أخرى.';
 
   @override
+  String get profileGateTitle => 'أنت غير متصل بالإنترنت';
+
+  @override
+  String get profileGateMessage =>
+      'تعذر تحميل حسابك. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.';
+
+  @override
   String get smartSearchTitle => 'البحث الذكي';
 
   @override

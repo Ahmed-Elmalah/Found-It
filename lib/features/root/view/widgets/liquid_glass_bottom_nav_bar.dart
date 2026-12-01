@@ -384,87 +384,96 @@ class _NavBarItem extends StatelessWidget {
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AnimatedSlide(
-                  offset: isSelected ? const Offset(0, -0.08) : Offset.zero,
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutBack,
-                  child: AnimatedScale(
-                    scale: isSelected ? 1.15 : 1.0,
-                    duration: const Duration(milliseconds: 240),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 2.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedSlide(
+                    offset: isSelected ? const Offset(0, -0.08) : Offset.zero,
+                    duration: const Duration(milliseconds: 260),
                     curve: Curves.easeOutBack,
-                    child: Icon(
-                      icon,
+                    child: AnimatedScale(
+                      scale: isSelected ? 1.15 : 1.0,
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutBack,
+                      child: Icon(
+                        icon,
+                        color: color,
+                        size: 24.r,
+                      ),
+                    ),
+                  ),
+                  if (badgeCount != null && badgeCount! > 0)
+                    Positioned(
+                      top: -2.h,
+                      right: -6.w,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 5.w,
+                          vertical: 1.5.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: primary,
+                          borderRadius: BorderRadius.circular(10.r),
+                          border: Border.all(
+                            color: theme.colorScheme.surface,
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: primary.withValues(alpha: 0.35),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1.5),
+                            ),
+                          ],
+                        ),
+                        constraints: BoxConstraints(
+                          minWidth: 16.r,
+                          minHeight: 16.r,
+                        ),
+                        child: Center(
+                          child: Text(
+                            badgeCount! > 99 ? '99+' : '$badgeCount',
+                            style: TextStyle(
+                              color: theme.colorScheme.onPrimary,
+                              fontSize: 9.sp,
+                              fontWeight: FontWeight.w700,
+                              height: 1.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              SizedBox(height: 2.h),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 200),
+                    style: TextStyle(
                       color: color,
-                      size: 24.r,
+                      fontSize: 10.5.sp,
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      letterSpacing: 0.1,
+                      height: 1.1,
+                    ),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
-                if (badgeCount != null && badgeCount! > 0)
-                  Positioned(
-                    top: -2.h,
-                    right: -6.w,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 5.w,
-                        vertical: 1.5.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: primary,
-                        borderRadius: BorderRadius.circular(10.r),
-                        border: Border.all(
-                          color: theme.colorScheme.surface,
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: primary.withValues(alpha: 0.35),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1.5),
-                          ),
-                        ],
-                      ),
-                      constraints: BoxConstraints(
-                        minWidth: 16.r,
-                        minHeight: 16.r,
-                      ),
-                      child: Center(
-                        child: Text(
-                          badgeCount! > 99 ? '99+' : '$badgeCount',
-                          style: TextStyle(
-                            color: theme.colorScheme.onPrimary,
-                            fontSize: 9.sp,
-                            fontWeight: FontWeight.w700,
-                            height: 1.0,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            SizedBox(height: 3.h),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 200),
-              style: TextStyle(
-                color: color,
-                fontSize: 10.5.sp,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                letterSpacing: 0.1,
               ),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -493,67 +502,76 @@ class _CenterReportPlusButton extends StatelessWidget {
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedBuilder(
-              animation: tapAnimation,
-              builder: (context, _) {
-                final tapScale = 1.0 - (tapAnimation.value * 0.10);
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 2.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedBuilder(
+                animation: tapAnimation,
+                builder: (context, _) {
+                  final tapScale = 1.0 - (tapAnimation.value * 0.10);
 
-                return Transform.scale(
-                  scale: tapScale,
-                  child: Container(
-                    width: 44.r,
-                    height: 44.r,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFF3B66FF),
-                          Color(0xFF1D4ED8),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF2563EB).withValues(
-                            alpha: isDark ? 0.45 : 0.35,
-                          ),
-                          blurRadius: 12.r,
-                          offset: Offset(0, 3.h),
+                  return Transform.scale(
+                    scale: tapScale,
+                    child: Container(
+                      width: 40.r,
+                      height: 40.r,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFF3B66FF),
+                            Color(0xFF1D4ED8),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                      ],
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.50),
-                        width: 1.5,
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF2563EB).withValues(
+                              alpha: isDark ? 0.45 : 0.35,
+                            ),
+                            blurRadius: 12.r,
+                            offset: Offset(0, 3.h),
+                          ),
+                        ],
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.50),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          Icons.add_rounded, // Plus '+' icon as requested
+                          color: Colors.white,
+                          size: 24.r,
+                        ),
                       ),
                     ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.add_rounded, // Plus '+' icon as requested
-                        color: Colors.white,
-                        size: 26,
-                      ),
+                  );
+                },
+              ),
+              SizedBox(height: 2.h),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: theme.colorScheme.primary,
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w600,
+                      height: 1.1,
                     ),
                   ),
-                );
-              },
-            ),
-            SizedBox(height: 2.h),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: theme.colorScheme.primary,
-                fontSize: 10.sp,
-                fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

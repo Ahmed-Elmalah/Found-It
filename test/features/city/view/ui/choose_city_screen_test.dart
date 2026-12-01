@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/widgets/app_button.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
 import 'package:found_it/core/widgets/error_banner.dart';
 import 'package:found_it/features/auth/domain/auth_repository.dart';
 import 'package:found_it/features/auth/domain/get_current_user_use_case.dart';
@@ -29,12 +34,24 @@ class _FakeCityRepository implements CityRepository {
     CityEntity(id: 'c2', nameEn: 'Alexandria', nameAr: 'الإسكندرية', sortOrder: 2),
   ];
   String? selectedCityId;
+  bool shouldFailGetCities = false;
+  int getCitiesCalls = 0;
+  int selectCityCalls = 0;
+  Completer<List<CityEntity>>? pendingLoad;
+  Completer<void>? pendingSelect;
 
   @override
-  Future<List<CityEntity>> getCities() async => cities;
+  Future<List<CityEntity>> getCities() async {
+    getCitiesCalls++;
+    if (pendingLoad != null) return pendingLoad!.future;
+    if (shouldFailGetCities) throw Exception('network error');
+    return cities;
+  }
 
   @override
   Future<void> selectCity(String cityId) async {
+    selectCityCalls++;
+    if (pendingSelect != null) await pendingSelect!.future;
     selectedCityId = cityId;
   }
 }
@@ -67,6 +84,7 @@ void main() {
   late AuthCubit authCubit;
 
   setUp(() {
+    SafeNavigation.resetForTest();
     cityRepo = _FakeCityRepository();
     authRepo = _FakeAuthRepository();
 
@@ -169,5 +187,86 @@ void main() {
 
     expect(cityRepo.selectedCityId, 'c1');
     expect(find.text('HOME SCREEN'), findsOneWidget);
+  });
+
+  testWidgets('shows AppShimmerList tiles while loading cities', (tester) async {
+    final completer = Completer<List<CityEntity>>();
+    cityRepo.pendingLoad = completer;
+
+    unawaited(cityCubit.loadCities());
+    await pumpScreen(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(AppShimmerList), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    completer.complete(cityRepo.cities);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('shows AppErrorView when loading cities fails and retries', (tester) async {
+    cityRepo.shouldFailGetCities = true;
+    await cityCubit.loadCities();
+    expect(cityRepo.getCitiesCalls, 1);
+
+    await pumpScreen(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppErrorView), findsOneWidget);
+
+    cityRepo.shouldFailGetCities = false;
+    await tester.tap(find.byKey(const ValueKey('app_error_retry')));
+    await tester.pumpAndSettle();
+
+    expect(cityRepo.getCitiesCalls, 2);
+    expect(find.text('Cairo'), findsOneWidget);
+  });
+
+  testWidgets('fast double tap on Continue navigates to home once', (tester) async {
+    var homeBuildCount = 0;
+    await cityCubit.loadCities();
+
+    final router = GoRouter(
+      initialLocation: AppRoutes.city,
+      routes: [
+        GoRoute(
+          path: AppRoutes.city,
+          builder: (_, _) => MultiBlocProvider(
+            providers: [
+              BlocProvider<CityCubit>.value(value: cityCubit),
+              BlocProvider<AuthCubit>.value(value: authCubit),
+            ],
+            child: const ChooseCityScreen(),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.home,
+          builder: (_, _) {
+            homeBuildCount++;
+            return const Text('HOME SCREEN');
+          },
+        ),
+      ],
+    );
+
+    await pumpTestRouterApp(tester, router);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cairo'));
+    await tester.pumpAndSettle();
+
+    final selectCompleter = Completer<void>();
+    cityRepo.pendingSelect = selectCompleter;
+
+    final continueBtn = find.byType(AppButton);
+    await tester.tap(continueBtn);
+    await tester.pump();
+    await tester.tap(continueBtn, warnIfMissed: false);
+    selectCompleter.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('HOME SCREEN'), findsOneWidget);
+    expect(cityRepo.selectCityCalls, 1);
+    expect(homeBuildCount, 1);
   });
 }

@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 import 'package:found_it/core/constants/app_limits.dart';
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/widgets/app_button.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
 import 'package:found_it/core/widgets/app_text_field.dart';
 import 'package:found_it/core/widgets/error_banner.dart';
 import 'package:found_it/features/reports/domain/entities/report_entity.dart';
@@ -158,7 +160,16 @@ class _EditReportScreenState extends State<EditReportScreen> {
         },
         builder: (context, state) {
           if (state.isLoading) {
-            return const Center(child: CircularProgressIndicator());
+            return const AppShimmerDetails();
+          }
+
+          if (state.status == EditReportStatus.failure &&
+              state.categories.isEmpty &&
+              state.failure != null) {
+            return AppErrorView(
+              message: _mapFailureMessage(state.failure!, l10n),
+              onRetry: () => context.read<EditReportCubit>().init(lang: locale),
+            );
           }
 
           final selectedDate = state.selectedDate ?? widget.report.itemDate;

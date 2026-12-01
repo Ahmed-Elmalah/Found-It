@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -11,6 +12,7 @@ abstract interface class ChatRemoteDataSource {
   Future<List<ChatItemModel>> getMyChats();
   Future<ChatItemModel> getMatchDetails(String matchId);
   Future<int> getUnreadMessagesCount();
+  Stream<void> watchIncomingMessages();
   Stream<List<ChatMessageModel>> getMessages(String matchId);
   Future<void> sendMessage(String matchId, {String? body, String? imagePath});
   Future<void> markMessagesRead(String matchId);
@@ -88,6 +90,53 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
       if (e is ChatFailure) rethrow;
       throw ChatFailure(ChatFailureType.unknown, e.toString());
     }
+  }
+
+  @override
+  Stream<void> watchIncomingMessages() {
+    late final StreamController<void> controller;
+    RealtimeChannel? channel;
+
+    controller = StreamController<void>(
+      onListen: () {
+        channel = _supabase
+            .channel(
+              'chat-unread-badge-${DateTime.now().microsecondsSinceEpoch}',
+            )
+            .onPostgresChanges(
+              event: PostgresChangeEvent.insert,
+              schema: 'public',
+              table: 'messages',
+              callback: (payload) {
+                final currentUserId = _supabase.auth.currentUser?.id;
+                final senderId = payload.newRecord['sender_id'] as String?;
+                if (currentUserId != null && senderId == currentUserId) {
+                  return;
+                }
+                if (!controller.isClosed) {
+                  controller.add(null);
+                }
+              },
+            )
+            .subscribe();
+      },
+      onCancel: () async {
+        final activeChannel = channel;
+        channel = null;
+        if (activeChannel != null) {
+          try {
+            await _supabase.removeChannel(activeChannel);
+          } catch (_) {
+            // Best-effort cleanup on disconnect/logout.
+          }
+        }
+        if (!controller.isClosed) {
+          await controller.close();
+        }
+      },
+    );
+
+    return controller.stream;
   }
 
   @override

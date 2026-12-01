@@ -51,6 +51,7 @@ import 'package:found_it/features/reports/view/ui/my_reports_screen.dart';
 import 'package:found_it/features/reports/view/ui/report_created_screen.dart';
 import 'package:found_it/features/reports/view/ui/report_details_screen.dart';
 import 'package:found_it/features/root/view/ui/main_shell.dart';
+import 'package:found_it/features/root/view/widgets/profile_gate.dart';
 import 'package:found_it/features/smart_search/view/cubit/smart_search_cubit.dart';
 import 'package:found_it/features/smart_search/view/ui/smart_search_screen.dart';
 
@@ -126,8 +127,10 @@ final GoRouter appRouter = GoRouter(
 
     // Persistent Application Shell with Liquid Glass Navigation Bar
     StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) => MainShell(
-        navigationShell: navigationShell,
+      // ProfileGate: opened offline -> "You're offline" + Retry instead of
+      // tabs with no user / city (the tabs are built only once it loads).
+      builder: (context, state, navigationShell) => ProfileGate(
+        child: MainShell(navigationShell: navigationShell),
       ),
       branches: [
         // Tab 0: Home
@@ -152,7 +155,7 @@ final GoRouter appRouter = GoRouter(
               path: AppRoutes.explore,
               builder: (context, state) => BlocProvider(
                 create: (_) => sl<SearchCubit>()
-                  ..init(cityId: sl<AuthCubit>().state.user!.cityId!),
+                  ..init(cityId: sl<AuthCubit>().state.user?.cityId ?? ''),
                 child: const ExploreScreen(),
               ),
             ),
@@ -355,7 +358,7 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => BlocProvider<SmartSearchCubit>(
         create: (_) => sl<SmartSearchCubit>()
           ..init(
-            cityId: sl<AuthCubit>().state.user!.cityId!,
+            cityId: sl<AuthCubit>().state.user?.cityId ?? '',
             lang: Localizations.localeOf(context).languageCode,
           ),
         child: const SmartSearchScreen(),

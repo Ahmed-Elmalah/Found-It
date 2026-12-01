@@ -572,6 +572,8 @@
   "keepEditing": "Keep editing",
   "discard": "Discard",
   "recoveryErrorNetwork": "Check your internet connection and try again.",
+  "profileGateTitle": "You're offline",
+  "profileGateMessage": "We couldn't load your account. Check your internet connection and try again.",
 
   "smartSearchTitle": "Smart search",
   "smartSearchHeadline": "Describe what you lost or found",
