@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
+import 'package:found_it/core/widgets/app_staggered.dart';
 import 'package:found_it/features/matches/domain/entities/match_entity.dart';
 import 'package:found_it/features/matches/domain/entities/matches_failure.dart';
 import 'package:found_it/features/matches/view/cubit/matches_cubit.dart';
@@ -71,41 +74,15 @@ class _PotentialMatchesCubitView extends StatelessWidget {
         },
         builder: (context, state) {
           if (state is MatchesLoading || state is MatchesInitial) {
-            return const Center(child: CircularProgressIndicator());
+            return const AppShimmerList();
           }
 
           if (state is MatchesError) {
-            return Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 32.w),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      size: 48.r,
-                      color: colors.error,
-                    ),
-                    SizedBox(height: 14.h),
-                    Text(
-                      _mapErrorMessage(state.failureType, l10n),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w600,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                    SizedBox(height: 16.h),
-                    FilledButton.tonal(
-                      onPressed: () => context
-                          .read<MatchesCubit>()
-                          .loadMatches(reportId: reportId),
-                      child: Text(l10n.retry),
-                    ),
-                  ],
-                ),
-              ),
+            return AppErrorView(
+              message: _mapErrorMessage(state.failureType, l10n),
+              onRetry: () => context
+                  .read<MatchesCubit>()
+                  .loadMatches(reportId: reportId),
             );
           }
 
@@ -129,7 +106,7 @@ class _PotentialMatchesCubitView extends StatelessWidget {
                   return MatchCard(
                     match: match,
                     onViewMatch: () async {
-                      await context.push(
+                      await context.pushOnce(
                         AppRoutes.matchComparePath(match.matchId),
                         extra: match,
                       );
@@ -140,7 +117,7 @@ class _PotentialMatchesCubitView extends StatelessWidget {
                       }
                     },
                     onAnswerQuestions: () async {
-                      await context.push(
+                      await context.pushOnce(
                         AppRoutes.claimVerifyPath(match.matchId),
                       );
                       if (context.mounted) {
@@ -171,7 +148,7 @@ class _PotentialMatchesCubitView extends StatelessWidget {
                         );
                       }
                     },
-                  );
+                  ).staggered(index);
                 },
               ),
             );
@@ -217,7 +194,7 @@ class _PotentialMatchesStaticViewState
   }
 
   void _onViewMatch(MatchEntity match) {
-    context.push(AppRoutes.matchComparePath(match.matchId), extra: match);
+    context.pushOnce(AppRoutes.matchComparePath(match.matchId), extra: match);
   }
 
   @override
@@ -253,7 +230,7 @@ class _PotentialMatchesStaticViewState
                   match: match,
                   onViewMatch: () => _onViewMatch(match),
                   onDismiss: () => _onDismiss(match),
-                );
+                ).staggered(index);
               },
             ),
     );

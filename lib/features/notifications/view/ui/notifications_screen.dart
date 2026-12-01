@@ -8,6 +8,10 @@ import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
+import 'package:found_it/core/widgets/app_staggered.dart';
 import 'package:found_it/features/notifications/domain/entities/notification_entity.dart';
 import 'package:found_it/features/notifications/view/cubit/notifications_cubit.dart';
 import 'package:found_it/features/notifications/view/cubit/notifications_state.dart';
@@ -52,7 +56,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     // Optimistic: move immediately, mark read in the background.
     final marked = cubit.markAsRead(notification.id);
     if (route != null) {
-      context.push(route);
+      context.pushOnce(route);
     }
 
     final success = await marked;
@@ -105,15 +109,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   child: switch (state.status) {
                     NotificationsStatus.initial ||
                     NotificationsStatus.loading =>
-                      const _NotificationsLoadingView(),
-                    NotificationsStatus.failure => _NotificationsStatusView(
+                      const AppShimmerList.tiles(
+                        key: ValueKey('notifications_loading'),
+                      ),
+                    NotificationsStatus.failure => AppErrorView(
                       key: const ValueKey('notifications_error'),
-                      icon: Icons.cloud_off_rounded,
                       title: l10n.notificationsErrorTitle,
-                      subtitle: l10n.notificationsErrorSubtitle,
-                      actionLabel: l10n.retry,
-                      actionIcon: Icons.refresh_rounded,
-                      onAction: () => cubit.loadNotifications(),
+                      message: l10n.notificationsErrorSubtitle,
+                      onRetry: () => cubit.loadNotifications(),
                     ),
                     NotificationsStatus.success =>
                       state.notifications.isEmpty
@@ -251,6 +254,7 @@ class _NotificationsList extends StatelessWidget {
     final now = DateTime.now();
     final today = state.groupedToday(now);
     final earlier = state.groupedEarlier(now);
+    var index = 0;
 
     return RefreshIndicator(
       onRefresh: onRefresh,
@@ -268,14 +272,14 @@ class _NotificationsList extends StatelessWidget {
             NotificationCard(
               notification: item,
               onTap: () => onNotificationTap(item),
-            ),
+            ).staggered(index++),
           if (earlier.isNotEmpty)
             _SectionHeader(label: l10n.notificationsEarlier),
           for (final item in earlier)
             NotificationCard(
               notification: item,
               onTap: () => onNotificationTap(item),
-            ),
+            ).staggered(index++),
         ],
       ),
     );
@@ -306,53 +310,25 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _NotificationsLoadingView extends StatelessWidget {
-  const _NotificationsLoadingView();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      key: const ValueKey('notifications_loading'),
-      child: SizedBox(
-        width: 26.r,
-        height: 26.r,
-        child: CircularProgressIndicator(
-          strokeWidth: 2.4,
-          valueColor: AlwaysStoppedAnimation<Color>(
-            Theme.of(context).colorScheme.primary,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Shared empty / error state.
+/// Empty state view for notifications.
 class _NotificationsStatusView extends StatelessWidget {
   const _NotificationsStatusView({
     super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
-    this.actionLabel,
-    this.actionIcon,
-    this.onAction,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final String? actionLabel;
-  final IconData? actionIcon;
-  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final isError = icon == Icons.cloud_off_rounded;
-    final accent = isError ? colors.error : colors.primary;
+    final accent = colors.primary;
 
     return Center(
       child: SingleChildScrollView(
@@ -390,30 +366,6 @@ class _NotificationsStatusView extends StatelessWidget {
                 color: colors.onSurfaceVariant.withValues(alpha: 0.9),
               ),
             ),
-            if (actionLabel != null && onAction != null) ...[
-              SizedBox(height: 22.h),
-              FilledButton.tonalIcon(
-                key: const ValueKey('notifications_retry'),
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  onAction?.call();
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: accent.withValues(alpha: isDark ? 0.2 : 0.1),
-                  foregroundColor: accent,
-                  minimumSize: Size(0, 44.h),
-                  padding: EdgeInsets.symmetric(horizontal: 20.w),
-                ),
-                icon: Icon(actionIcon ?? Icons.refresh_rounded, size: 19.r),
-                label: Text(
-                  actionLabel!,
-                  style: TextStyle(
-                    fontSize: 13.5.sp,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),

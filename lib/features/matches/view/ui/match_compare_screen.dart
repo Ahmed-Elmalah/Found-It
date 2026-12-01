@@ -6,7 +6,10 @@ import 'package:intl/intl.dart' as intl;
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/widgets/app_button.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
 import 'package:found_it/core/widgets/status_chip.dart';
 import 'package:found_it/features/matches/domain/entities/match_entity.dart';
 import 'package:found_it/features/matches/domain/entities/match_report_summary.dart';
@@ -81,7 +84,7 @@ class _MatchCompareScreenState extends State<MatchCompareScreen> {
       return;
     }
 
-    context.push(AppRoutes.chatPath(match.matchId));
+    context.pushOnce(AppRoutes.chatPath(match.matchId));
   }
 
   Future<void> _handleAnswerQuestions(MatchEntity match) async {
@@ -90,7 +93,7 @@ class _MatchCompareScreenState extends State<MatchCompareScreen> {
       return;
     }
 
-    await context.push(AppRoutes.claimVerifyPath(match.matchId));
+    await context.pushOnce(AppRoutes.claimVerifyPath(match.matchId));
     if (mounted) {
       context.read<MatchesCubit>().loadDetails(match.matchId);
     }
@@ -130,7 +133,7 @@ class _MatchCompareScreenState extends State<MatchCompareScreen> {
                 elevation: 0,
                 title: Text(l10n.matchCompareTitle),
               ),
-              body: const Center(child: CircularProgressIndicator()),
+              body: const AppShimmerDetails(),
             );
           }
 
@@ -142,37 +145,11 @@ class _MatchCompareScreenState extends State<MatchCompareScreen> {
                 elevation: 0,
                 title: Text(l10n.matchCompareTitle),
               ),
-              body: Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 32.w),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.error_outline_rounded,
-                        size: 48.r,
-                        color: colors.error,
-                      ),
-                      SizedBox(height: 14.h),
-                      Text(
-                        _mapErrorMessage(state.failureType, l10n),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w600,
-                          color: colors.onSurface,
-                        ),
-                      ),
-                      SizedBox(height: 16.h),
-                      FilledButton.tonal(
-                        onPressed: () => context
-                            .read<MatchesCubit>()
-                            .loadDetails(widget.effectiveMatchId),
-                        child: Text(l10n.retry),
-                      ),
-                    ],
-                  ),
-                ),
+              body: AppErrorView(
+                message: _mapErrorMessage(state.failureType, l10n),
+                onRetry: () => context
+                    .read<MatchesCubit>()
+                    .loadDetails(widget.effectiveMatchId),
               ),
             );
           }
