@@ -50,9 +50,13 @@ class _FakeCityRepository implements CityRepository {
     CityEntity(id: 'alex-uuid', nameEn: 'Alexandria', nameAr: 'الإسكندرية'),
   ];
   String? selectedCityId;
+  bool offline = false;
 
   @override
-  Future<List<CityEntity>> getCities() async => cities;
+  Future<List<CityEntity>> getCities() async {
+    if (offline) throw Exception('offline');
+    return cities;
+  }
 
   @override
   Future<void> selectCity(String cityId) async {
@@ -103,6 +107,36 @@ void main() {
 
     tearDown(() {
       cubit.close();
+    });
+
+    test('offline with no city shows a network error, not an empty city',
+        () async {
+      cityRepo.offline = true;
+
+      await cubit.init();
+
+      expect(cubit.state.status, HomeStatus.failure);
+      expect(cubit.state.failure?.type, HomeFailureType.network);
+      expect(cubit.state.isEmpty, isFalse);
+    });
+
+    test('retry after the connection is back loads the city and the feed',
+        () async {
+      cityRepo.offline = true;
+      homeRepo.errorToThrow = const HomeFailure(HomeFailureType.network);
+      await cubit.init(initialCityId: 'alex-uuid');
+      expect(cubit.state.status, HomeStatus.failure);
+      expect(cubit.state.selectedCity, isNull);
+
+      cityRepo.offline = false;
+      homeRepo
+        ..errorToThrow = null
+        ..reportsToReturn = tReports;
+      await cubit.refresh();
+
+      expect(cubit.state.status, HomeStatus.success);
+      expect(cubit.state.selectedCity?.id, 'alex-uuid');
+      expect(cubit.state.reports, tReports);
     });
 
     test('initial state has default status and empty city', () {

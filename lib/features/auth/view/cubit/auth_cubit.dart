@@ -89,6 +89,23 @@ class AuthCubit extends Cubit<AuthState> {
     if (!isClosed) emit(next);
   }
 
+  bool _reloadingUser = false;
+
+  /// Tries again to load the profile when the user is logged in but it is
+  /// unknown (the app started offline). Does nothing in any other state.
+  /// Never throws: on failure the state stays "logged in, no profile".
+  Future<void> reloadUser() async {
+    if (_reloadingUser || state.isLoggedIn != true || state.user != null) {
+      return;
+    }
+    _reloadingUser = true;
+    try {
+      await _loadUser();
+    } finally {
+      _reloadingUser = false;
+    }
+  }
+
   void _emitSignedOut() {
     if (!isClosed) emit(const AuthState(status: AuthStatus.unauthenticated));
   }

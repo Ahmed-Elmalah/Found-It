@@ -2442,6 +2442,18 @@ abstract class AppLocalizations {
   /// **'Something went wrong'**
   String get errorViewTitle;
 
+  /// No description provided for @profileGateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get profileGateTitle;
+
+  /// No description provided for @profileGateMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your account. Check your internet connection and try again.'**
+  String get profileGateMessage;
+
   /// No description provided for @smartSearchTitle.
   ///
   /// In en, this message translates to:

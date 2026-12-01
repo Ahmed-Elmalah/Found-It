@@ -1293,6 +1293,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorViewTitle => 'Something went wrong';
 
   @override
+  String get profileGateTitle => 'You\'re offline';
+
+  @override
+  String get profileGateMessage =>
+      'We couldn\'t load your account. Check your internet connection and try again.';
+
+  @override
   String get smartSearchTitle => 'Smart search';
 
   @override
