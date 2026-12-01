@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/utils/nav_bar_clearance.dart';
 import 'package:found_it/features/home/view/widgets/home_potential_matches_banner.dart';
 
@@ -43,7 +43,7 @@ class HomeEmptyView extends StatelessWidget {
             SizedBox(height: 12.h),
             HomePotentialMatchesBanner(
               count: potentialMatchesCount,
-              onTap: () => context.push(AppRoutes.matches),
+              onTap: () => context.pushOnce(AppRoutes.matches),
             ),
             SizedBox(height: 24.h),
           ] else ...[
@@ -152,7 +152,7 @@ class HomeEmptyView extends StatelessWidget {
               label: l10n.homeEmptyAction,
               onTap: () {
                 HapticFeedback.lightImpact();
-                context.push(AppRoutes.createReport);
+                context.pushOnce(AppRoutes.createReport);
               },
             ),
           )

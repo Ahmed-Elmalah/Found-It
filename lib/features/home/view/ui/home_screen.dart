@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/features/auth/view/cubit/auth_cubit.dart';
 import 'package:found_it/features/city/domain/city_entity.dart';
 import 'package:found_it/features/home/view/cubit/home_cubit.dart';
@@ -74,7 +74,7 @@ class HomeScreen extends StatelessWidget {
               cityName: cityName,
               showUnreadDot: notificationsState?.hasUnread ?? false,
               onCityTap: () => _openCityPicker(context, cubit, cityId),
-              onNotificationTap: () => context.push(AppRoutes.notifications),
+              onNotificationTap: () => context.pushOnce(AppRoutes.notifications),
             );
           }
 
@@ -121,7 +121,7 @@ class HomeScreen extends StatelessWidget {
                                   reports: state.reports,
                                   potentialMatchesCount: state.potentialMatchesCount,
                                   onRefresh: () => cubit.refresh(),
-                                  onItemTap: (item) => context.push(
+                                  onItemTap: (item) => context.pushOnce(
                                     AppRoutes.reportDetailsPath(item.id),
                                   ),
                                 ),

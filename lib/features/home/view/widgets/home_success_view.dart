@@ -4,12 +4,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/utils/nav_bar_clearance.dart';
 import 'package:found_it/features/home/domain/entities/home_report_item.dart';
 import 'package:found_it/features/home/view/widgets/home_feed_item_card.dart';
 import 'package:found_it/features/home/view/widgets/home_hero_banner.dart';
 import 'package:found_it/features/home/view/widgets/home_potential_matches_banner.dart';
-import 'package:go_router/go_router.dart';
 
 class HomeSuccessView extends StatelessWidget {
   const HomeSuccessView({
@@ -50,7 +50,7 @@ class HomeSuccessView extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 12.h),
                 child: HomePotentialMatchesBanner(
                   count: potentialMatchesCount,
-                  onTap: () => context.push(AppRoutes.matches),
+                  onTap: () => context.pushOnce(AppRoutes.matches),
                 ),
               ),
             ),
