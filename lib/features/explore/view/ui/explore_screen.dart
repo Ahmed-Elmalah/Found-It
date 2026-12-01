@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'package:found_it/core/localization/app_localizations.dart';
@@ -88,14 +87,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
+      // Explore is a bottom-nav tab (nothing to go back to), so no back button.
       appBar: AppBar(
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, size: 24.r),
-          onPressed: () {
-            if (context.canPop()) context.pop();
-          },
-        ),
-        titleSpacing: 4.w,
+        automaticallyImplyLeading: false,
+        titleSpacing: AppSizes.pagePadding.w,
         title: Text(
           l10n.exploreTitle,
           style: TextStyle(
