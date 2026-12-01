@@ -6,14 +6,17 @@ import 'package:found_it/core/constants/app_limits.dart';
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/features/reports/domain/entities/report_image.dart';
 
-/// Grid photo uploader (1–4 photos).
+/// Grid photo uploader (up to 4 photos).
 /// Rejected photos (wrong type or size) are shown with a red "Rejected" badge.
+/// [isRequired] = false (Lost reports) hides the "*" and shows a short hint
+/// that a photo is optional.
 class PhotoUploaderWidget extends StatelessWidget {
   final List<ReportImage> photos;
   final Set<int> rejectedIndices;
   final String? errorText;
   final void Function(ImageSource source) onAddPhoto;
   final void Function(int index) onRemovePhoto;
+  final bool isRequired;
 
   const PhotoUploaderWidget({
     super.key,
@@ -22,6 +25,7 @@ class PhotoUploaderWidget extends StatelessWidget {
     required this.onAddPhoto,
     required this.onRemovePhoto,
     this.errorText,
+    this.isRequired = true,
   });
 
   @override
@@ -55,13 +59,14 @@ class PhotoUploaderWidget extends StatelessWidget {
                   color: hasError ? colors.error : colors.onSurface,
                 ),
                 children: [
-                  TextSpan(
-                    text: ' *',
-                    style: TextStyle(
-                      color: colors.error,
-                      fontWeight: FontWeight.bold,
+                  if (isRequired)
+                    TextSpan(
+                      text: ' *',
+                      style: TextStyle(
+                        color: colors.error,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -74,6 +79,14 @@ class PhotoUploaderWidget extends StatelessWidget {
             ),
           ],
         ),
+        if (!isRequired) ...[
+          SizedBox(height: 4.h),
+          Text(
+            l10n.photosOptionalHint,
+            key: const ValueKey('photos_optional_hint'),
+            style: TextStyle(fontSize: 12.sp, color: colors.onSurfaceVariant),
+          ),
+        ],
         SizedBox(height: 10.h),
 
         // ── Photo grid ─────────────────────────────────────────────────────
@@ -101,7 +114,7 @@ class PhotoUploaderWidget extends StatelessWidget {
         // ── Helper caption ─────────────────────────────────────────────────
         SizedBox(height: 8.h),
         Text(
-          l10n.photoHint,
+          isRequired ? l10n.photoHint : l10n.photoHintOptional,
           style: TextStyle(
             fontSize: 12.sp,
             color: colors.onSurfaceVariant,

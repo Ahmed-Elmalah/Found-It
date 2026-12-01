@@ -16,6 +16,9 @@ class FakeExploreRepository implements ExploreRepository {
 
   bool shouldFail = false;
 
+  /// Makes the city / categories load fail (the first load of Explore).
+  bool failInitialData = false;
+
   int searchCalls = 0;
   String? lastQuery;
   ReportType? lastType;
@@ -141,6 +144,9 @@ class FakeExploreRepository implements ExploreRepository {
   @override
   Future<CityEntity> getCityById(String cityId) async {
     lastCityId = cityId;
+    if (failInitialData) {
+      throw const ExploreFailure(ExploreFailureType.unknown);
+    }
     return city;
   }
 

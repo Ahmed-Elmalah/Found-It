@@ -216,4 +216,26 @@ void main() {
     expect(repository.lastAreaLang, 'ar');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('first load failed: Retry loads the city chip and filters too', (
+    tester,
+  ) async {
+    final repository = FakeExploreRepository()..failInitialData = true;
+    await _pump(tester, repository: repository);
+
+    expect(find.text("Couldn't load reports"), findsOneWidget);
+    expect(find.text('Cairo'), findsNothing); // no city chip yet
+
+    repository.failInitialData = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cairo'), findsOneWidget); // city chip back
+    expect(find.text('AirPods Pro, white case'), findsOneWidget);
+
+    // the filters sheet has its data again
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Bags'), findsOneWidget);
+  });
 }

@@ -9,6 +9,7 @@ import 'package:found_it/core/router/app_routes.dart';
 import 'package:found_it/core/widgets/app_button.dart';
 import 'package:found_it/core/widgets/app_text_field.dart';
 import 'package:found_it/core/widgets/error_banner.dart';
+import 'package:found_it/features/reports/domain/entities/create_report_prefill.dart';
 import 'package:found_it/features/reports/domain/entities/report_failure.dart';
 import 'package:found_it/features/reports/domain/entities/report_field_error.dart';
 import 'package:found_it/features/reports/view/cubit/create_report_cubit.dart';
@@ -21,7 +22,10 @@ import 'package:found_it/features/reports/view/ui/widgets/report_type_toggle.dar
 import 'package:found_it/features/reports/view/ui/widgets/verification_questions_form.dart';
 
 class CreateReportScreen extends StatefulWidget {
-  const CreateReportScreen({super.key});
+  const CreateReportScreen({super.key, this.prefill});
+
+  /// Opens the form already filled in (AI Smart Search "Report it").
+  final CreateReportPrefill? prefill;
 
   @override
   State<CreateReportScreen> createState() => _CreateReportScreenState();
@@ -37,10 +41,20 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
   void initState() {
     super.initState();
     _initialDate = DateTime.now();
+    // The title follows the cubit state; these two fields don't, so they
+    // get the prefilled text here.
+    final prefill = widget.prefill?.normalized();
+    if (prefill != null) {
+      _descriptionController.text = prefill.description;
+      _privateDetailsController.text = prefill.privateDetails;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final lang = Localizations.localeOf(context).languageCode;
-        context.read<CreateReportCubit>().loadInitialData(lang: lang);
+        context.read<CreateReportCubit>().loadInitialData(
+          lang: lang,
+          prefill: widget.prefill,
+        );
       }
     });
   }
@@ -329,6 +343,10 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (widget.prefill != null) ...[
+                              _PrefilledNote(text: l10n.createReportPrefilledNote),
+                              SizedBox(height: 16.h),
+                            ],
                             // ── Report type toggle ──────────────────────────────
                             ReportTypeToggle(
                               isLost: form.isLost,
@@ -357,7 +375,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                               controller: _descriptionController,
                               minLines: 3,
                               maxLines: 4,
-                              maxLength: 1000,
+                              maxLength: AppLimits.reportDescriptionMaxLength,
                               onChanged: cubit.updateDescription,
                             ),
                             SizedBox(height: 16.h),
@@ -399,7 +417,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                               label: l10n.privateDetailsLabel,
                               hint: l10n.privateDetailsHint,
                               helperText: l10n.privateDetailsHelper,
-                              maxLength: 500,
+                              maxLength: AppLimits.reportPrivateDetailsMaxLength,
                               minLines: 2,
                               maxLines: 4,
                               onChanged: cubit.updatePrivateDetails,
@@ -424,6 +442,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                             PhotoUploaderWidget(
                               photos: form.photos,
                               rejectedIndices: form.rejectedPhotoIndices,
+                              isRequired: !form.isLost,
                               errorText: errors.containsKey('photos')
                                   ? l10n.photosRequired
                                   : null,
@@ -460,6 +479,41 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+/// "Filled in from your description, check it before submitting."
+class _PrefilledNote extends StatelessWidget {
+  const _PrefilledNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      key: const ValueKey('create_report_prefilled_note'),
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.auto_awesome_rounded, size: 18.r, color: colors.primary),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 13.sp, color: colors.onSurface),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

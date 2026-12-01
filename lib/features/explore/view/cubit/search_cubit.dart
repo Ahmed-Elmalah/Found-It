@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:found_it/core/constants/app_durations.dart';
@@ -52,6 +53,10 @@ class SearchCubit extends Cubit<SearchState> {
 
   int _requestToken = 0;
 
+  /// True once [init] loaded the city, categories and areas. Until then a
+  /// Retry must run the whole [init] again, not only the search.
+  bool _initialDataLoaded = false;
+
   /// Loads the user's city, the filter data and runs the first search.
   ///
   /// [cityId] comes from `AuthCubit`; [lang] is the active app language.
@@ -70,6 +75,7 @@ class SearchCubit extends Cubit<SearchState> {
 
       if (_isStale(token)) return;
 
+      _initialDataLoaded = true;
       emit(
         state.copyWith(
           status: results.isEmpty ? SearchStatus.empty : SearchStatus.success,
@@ -87,10 +93,23 @@ class SearchCubit extends Cubit<SearchState> {
           cityNameAr: city.nameAr,
         ),
       );
-    } catch (_) {
+    } catch (error) {
+      debugPrint('[SearchCubit] init failed: $error');
       if (_isStale(token)) return;
       emit(state.copyWith(status: SearchStatus.failure, results: const []));
     }
+  }
+
+  /// The Retry button: runs the whole [init] again when the first load
+  /// failed (no city name, no filter data yet), otherwise only the search.
+  Future<void> retry() async {
+    final cityId = state.cityId;
+    if (cityId == null) return;
+    if (!_initialDataLoaded) {
+      await init(cityId: cityId, lang: _lang);
+      return;
+    }
+    await search();
   }
 
   /// Re-fetches the areas when the app language changes so they stay sorted
@@ -200,7 +219,7 @@ class SearchCubit extends Cubit<SearchState> {
     await search();
   }
 
-  /// Runs the current query + filters. Used by Retry and by the debounce.
+  /// Runs the current query + filters (debounce, filters, [retry]).
   Future<void> search() async {
     _debounce?.cancel();
     final cityId = state.cityId;
@@ -218,7 +237,8 @@ class SearchCubit extends Cubit<SearchState> {
           results: results,
         ),
       );
-    } catch (_) {
+    } catch (error) {
+      debugPrint('[SearchCubit] search failed: $error');
       if (_isStale(token)) return;
       emit(state.copyWith(status: SearchStatus.failure, results: const []));
     }

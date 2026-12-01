@@ -410,6 +410,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get photoHint => 'JPG أو PNG، حجم أقل من 10 ميجا. أضف من 1 إلى 4 صور.';
 
   @override
+  String get photoHintOptional => 'JPG أو PNG، حجم أقل من 10 ميجا. حتى 4 صور.';
+
+  @override
   String get submitReport => 'رفع البلاغ';
 
   @override
@@ -420,6 +423,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get photosRequired => 'يرجى إضافة صورة واحدة على الأقل';
+
+  @override
+  String get photosOptionalHint =>
+      'اختيارية للأشياء المفقودة، لكن الصورة تساعد الآخرين على التعرف عليها.';
+
+  @override
+  String get createReportPrefilledNote =>
+      'ملأنا البلاغ من وصفك. راجعه قبل الإرسال.';
 
   @override
   String get invalidFileType => 'يُسمح فقط بملفات JPG و PNG';
@@ -1354,10 +1365,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get smartSearchUnderstood => 'ما فهمناه';
 
   @override
-  String get smartSearchShowingFound => 'أغراض تم العثور عليها';
+  String get smartSearchShowingFound => 'نبحث في المعثورات';
 
   @override
-  String get smartSearchShowingLost => 'أغراض مفقودة';
+  String get smartSearchShowingLost => 'نبحث في المفقودات';
 
   @override
   String smartSearchResults(int count) {

@@ -42,6 +42,7 @@ import 'package:found_it/features/profile/view/ui/profile_screen.dart';
 import 'package:found_it/features/recovery/view/cubit/recovery_cubit.dart';
 import 'package:found_it/features/recovery/view/ui/handover_instructions_screen.dart';
 import 'package:found_it/features/reports/domain/entities/report_entity.dart';
+import 'package:found_it/features/reports/domain/entities/create_report_prefill.dart';
 import 'package:found_it/features/reports/view/cubit/create_report_cubit.dart';
 import 'package:found_it/features/reports/view/cubit/edit_report_cubit.dart';
 import 'package:found_it/features/reports/view/cubit/my_reports_cubit.dart';
@@ -193,7 +194,12 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.createReport,
       builder: (context, state) => BlocProvider(
         create: (_) => sl<CreateReportCubit>(),
-        child: const CreateReportScreen(),
+        // extra = CreateReportPrefill from AI Smart Search ("Report it").
+        child: CreateReportScreen(
+          prefill: state.extra is CreateReportPrefill
+              ? state.extra! as CreateReportPrefill
+              : null,
+        ),
       ),
     ),
     GoRoute(

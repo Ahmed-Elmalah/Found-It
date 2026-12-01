@@ -185,6 +185,36 @@ void main() {
       expect(cubit.state.results, hasLength(1));
     });
 
+    test('retry after a failed first load runs init again', () async {
+      repository.failInitialData = true;
+      await cubit.init(cityId: _cityId);
+      expect(cubit.state.status, SearchStatus.failure);
+      expect(cubit.state.categories, isEmpty);
+
+      repository.failInitialData = false;
+      await cubit.retry();
+
+      expect(cubit.state.status, SearchStatus.success);
+      expect(cubit.state.cityNameEn, isNotEmpty);
+      expect(cubit.state.categories, isNotEmpty);
+      expect(cubit.state.areas, isNotEmpty);
+    });
+
+    test('retry after a loaded screen only searches again', () async {
+      await cubit.init(cityId: _cityId);
+      repository.shouldFail = true;
+      await cubit.search();
+      expect(cubit.state.status, SearchStatus.failure);
+
+      repository
+        ..shouldFail = false
+        ..lastCityId = null;
+      await cubit.retry();
+
+      expect(cubit.state.status, SearchStatus.success);
+      expect(repository.lastCityId, isNull); // the city was not loaded again
+    });
+
     test('removing chips updates the filters and searches again', () async {
       await cubit.init(cityId: _cityId);
       await cubit.applyFilters(

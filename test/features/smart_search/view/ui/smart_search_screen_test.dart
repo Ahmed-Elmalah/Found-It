@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
+import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/features/reports/domain/entities/create_report_prefill.dart';
 import 'package:found_it/core/widgets/report_card.dart';
 import 'package:found_it/features/explore/domain/get_categories_use_case.dart';
 import 'package:found_it/features/explore/domain/get_city_areas_use_case.dart';
@@ -78,7 +82,7 @@ void main() {
     await describe(tester, 'I lost a brown wallet in the metro');
 
     expect(find.byKey(const ValueKey('smart_search_results')), findsOneWidget);
-    expect(find.text('Found items'), findsOneWidget);
+    expect(find.text('Searching found reports'), findsOneWidget);
     expect(find.text('Wallets'), findsOneWidget);
     expect(find.text('Maadi'), findsOneWidget);
     expect(find.text('Downtown'), findsOneWidget);
@@ -167,5 +171,57 @@ void main() {
     expect(find.text('المعادي'), findsOneWidget);
     expect(find.text('بلاغ واحد مطابق'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('"Report it" opens Create Report filled in from the AI draft', (
+    tester,
+  ) async {
+    SafeNavigation.resetForTest();
+    Object? openedWith;
+    final router = GoRouter(
+      initialLocation: '/smart',
+      routes: [
+        GoRoute(
+          path: '/smart',
+          builder: (_, _) => BlocProvider.value(
+            value: cubit,
+            child: const SmartSearchScreen(),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.createReport,
+          builder: (_, state) {
+            openedWith = state.extra;
+            return const Scaffold(body: Text('CREATE REPORT PAGE'));
+          },
+        ),
+      ],
+    );
+    await pumpTestRouterApp(tester, router);
+    await tester.pumpAndSettle();
+
+    await describe(tester, 'I lost a brown wallet in the metro');
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('smart_search_report_it')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const ValueKey('smart_search_report_it')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('CREATE REPORT PAGE'), findsOneWidget);
+    expect(
+      openedWith,
+      CreateReportPrefill(
+        isLost: true,
+        title: 'محفظة بني',
+        description:
+            'محفظة بني ضاعت يوم الأربعاء الماضي خلال جولة بين المعادي ووسط البلد ومترو الأنفاق.',
+        privateDetails: 'مبلغ 200 جنيه وبطاقة شخصية باسم أحمد',
+        categoryId: walletsId,
+        areaId: maadiId,
+        itemDate: DateTime(2026, 11, 25),
+      ),
+    );
   });
 }
