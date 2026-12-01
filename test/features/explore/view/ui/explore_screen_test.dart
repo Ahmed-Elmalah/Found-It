@@ -17,6 +17,9 @@ import 'package:found_it/features/explore/view/ui/explore_screen.dart';
 import '../../../../helpers/test_app.dart';
 import '../../helpers/fake_explore_repository.dart';
 
+/// Report ids whose details page was built, in order.
+final openedReports = <String>[];
+
 Future<SearchCubit> _pump(
   WidgetTester tester, {
   FakeExploreRepository? repository,
@@ -44,6 +47,13 @@ Future<SearchCubit> _pump(
       GoRoute(
         path: '/smart-search',
         builder: (_, _) => const Scaffold(body: Text('SMART SEARCH PAGE')),
+      ),
+      GoRoute(
+        path: '/reports/:id',
+        builder: (_, state) {
+          openedReports.add(state.pathParameters['id']!);
+          return const Scaffold(body: Text('REPORT DETAILS PAGE'));
+        },
       ),
     ],
   );
@@ -83,6 +93,28 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('SMART SEARCH PAGE'), findsOneWidget);
+  });
+
+  testWidgets('a fast double tap on a report opens its details only once', (
+    tester,
+  ) async {
+    SafeNavigation.resetForTest();
+    openedReports.clear();
+    await _pump(tester);
+
+    final card = find.text('Black leather wallet');
+    await tester.tap(card);
+    await tester.tap(card, warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(find.text('REPORT DETAILS PAGE'), findsOneWidget);
+    expect(openedReports, hasLength(1));
+
+    // One back press returns to Explore (no second copy underneath).
+    final router = GoRouter.of(tester.element(find.text('REPORT DETAILS PAGE')));
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Explore'), findsOneWidget);
   });
 
   testWidgets('reserves clearance for the floating nav bar below results', (

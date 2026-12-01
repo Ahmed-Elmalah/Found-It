@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/preferences/app_preferences_cubit.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/utils/nav_bar_clearance.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
 import 'package:found_it/features/auth/domain/auth_failure.dart';
 import 'package:found_it/features/auth/view/cubit/auth_cubit.dart';
 import 'package:found_it/features/profile/domain/entities/profile_failure.dart';
@@ -36,7 +38,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _onEditProfile(UserProfileEntity profile) async {
-    final result = await context.push<bool>(
+    final result = await context.pushOnce<bool>(
       AppRoutes.editProfile,
       extra: profile,
     );
@@ -122,16 +124,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
         },
         builder: (context, state) {
           if (state.isLoading && state.profile == null) {
-            return const Center(child: CircularProgressIndicator());
+            return AppShimmerList.tiles(
+              key: const ValueKey('profile_loading'),
+              itemCount: 6,
+              bottomSpacing: NavBarClearance.of(context),
+            );
           }
 
           final profile = state.profile;
           if (profile == null) {
-            return Center(
-              child: FilledButton.tonal(
-                onPressed: () => context.read<ProfileCubit>().loadProfile(),
-                child: Text(l10n.retry),
-              ),
+            return AppErrorView(
+              message: state.failure != null
+                  ? _mapProfileFailureMessage(state.failure!, l10n)
+                  : l10n.genericErrorMessage,
+              onRetry: () => context.read<ProfileCubit>().loadProfile(),
             );
           }
 
@@ -157,7 +163,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 icon: Icons.assignment_outlined,
                 title: l10n.viewMyReports,
                 value: '${state.reportsCount}',
-                onTap: () => context.push(AppRoutes.myReports),
+                onTap: () => context.pushOnce(AppRoutes.myReports),
               ),
               SettingsTile(
                 icon: Icons.bookmark_outline_rounded,
@@ -168,7 +174,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 icon: Icons.compare_arrows_rounded,
                 title: l10n.potentialMatches,
                 value: '${state.matchesCount}',
-                onTap: () => context.push(AppRoutes.matches),
+                onTap: () => context.pushOnce(AppRoutes.matches),
               ),
 
               // Account Section

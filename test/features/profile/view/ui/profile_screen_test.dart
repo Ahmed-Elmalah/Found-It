@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:found_it/core/preferences/app_preferences_cubit.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
 import 'package:found_it/features/auth/domain/auth_repository.dart';
 import 'package:found_it/features/auth/domain/get_current_user_use_case.dart';
 import 'package:found_it/features/auth/domain/has_active_session_use_case.dart';
@@ -15,6 +16,7 @@ import 'package:found_it/features/matches/domain/entities/match_entity.dart';
 import 'package:found_it/features/matches/domain/repositories/matches_repository.dart';
 import 'package:found_it/features/matches/domain/use_cases/get_my_matches_count_use_case.dart';
 import 'package:found_it/features/profile/domain/entities/city_entity.dart';
+import 'package:found_it/features/profile/domain/entities/profile_failure.dart';
 import 'package:found_it/features/profile/domain/entities/user_profile_entity.dart';
 import 'package:found_it/features/profile/domain/repositories/profile_repository.dart';
 import 'package:found_it/features/profile/domain/use_cases/get_active_cities_use_case.dart';
@@ -53,8 +55,13 @@ class _FakeProfileRepo implements ProfileRepository {
     CityEntity(id: 'city_cairo', nameEn: 'Cairo', nameAr: 'القاهرة', sortOrder: 1),
   ];
 
+  bool shouldFail = false;
+
   @override
-  Future<UserProfileEntity> getMyProfile() async => profile;
+  Future<UserProfileEntity> getMyProfile() async {
+    if (shouldFail) throw const ProfileFailure(ProfileFailureType.network);
+    return profile;
+  }
 
   @override
   Future<List<CityEntity>> getActiveCities() async => cities;
@@ -251,6 +258,35 @@ void main() {
 
       expect(find.text('Potential Matches'), findsOneWidget);
       expect(find.text('7'), findsOneWidget);
+    });
+
+    testWidgets('a failed load shows the shared error view and Retry reloads', (
+      tester,
+    ) async {
+      profileRepo.shouldFail = true;
+
+      await pumpTestApp(
+        tester,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<ProfileCubit>.value(value: profileCubit),
+            BlocProvider<AuthCubit>.value(value: authCubit),
+            BlocProvider<AppPreferencesCubit>.value(value: prefsCubit),
+          ],
+          child: const ProfileScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppErrorView), findsOneWidget);
+      expect(find.byType(ProfileHeader), findsNothing);
+
+      profileRepo.shouldFail = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppErrorView), findsNothing);
+      expect(find.text('Adham Alrefaay'), findsOneWidget);
     });
   });
 }
