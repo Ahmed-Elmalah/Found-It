@@ -513,5 +513,140 @@ void main() {
       expect(find.text('Blue'), findsOneWidget);
       expect(find.text('Black'), findsOneWidget);
     });
+
+    testWidgets(
+      'always shows a back button when opened via go() without pop history and navigates home',
+      (tester) async {
+        final repo = _FakeReportsRepo(reports: []);
+        final cubit = MyReportsCubit(
+          GetMyReportsUseCase(repo),
+          GetMyReportsCountsUseCase(repo),
+          SoftDeleteReportUseCase(repo),
+        );
+        addTearDown(cubit.close);
+
+        final router = GoRouter(
+          initialLocation: AppRoutes.myReports,
+          routes: [
+            GoRoute(
+              path: AppRoutes.home,
+              builder: (_, _) => const Scaffold(body: Text('HOME PAGE')),
+            ),
+            GoRoute(
+              path: AppRoutes.myReports,
+              builder: (_, _) => BlocProvider<MyReportsCubit>.value(
+                value: cubit,
+                child: const MyReportsScreen(),
+              ),
+            ),
+          ],
+        );
+
+        await pumpTestRouterApp(tester, router);
+        await tester.pumpAndSettle();
+
+        final backButton = find.byType(BackButton);
+        expect(backButton, findsOneWidget);
+
+        await tester.tap(backButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('HOME PAGE'), findsOneWidget);
+        expect(find.byType(MyReportsScreen), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'system back navigates home when MyReports cannot pop',
+      (tester) async {
+        final repo = _FakeReportsRepo(reports: []);
+        final cubit = MyReportsCubit(
+          GetMyReportsUseCase(repo),
+          GetMyReportsCountsUseCase(repo),
+          SoftDeleteReportUseCase(repo),
+        );
+        addTearDown(cubit.close);
+
+        final router = GoRouter(
+          initialLocation: AppRoutes.myReports,
+          routes: [
+            GoRoute(
+              path: AppRoutes.home,
+              builder: (_, _) => const Scaffold(body: Text('HOME PAGE')),
+            ),
+            GoRoute(
+              path: AppRoutes.myReports,
+              builder: (_, _) => BlocProvider<MyReportsCubit>.value(
+                value: cubit,
+                child: const MyReportsScreen(),
+              ),
+            ),
+          ],
+        );
+
+        await pumpTestRouterApp(tester, router);
+        await tester.pumpAndSettle();
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(find.text('HOME PAGE'), findsOneWidget);
+        expect(find.byType(MyReportsScreen), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'back button pops back to previous screen when MyReports can pop',
+      (tester) async {
+        final repo = _FakeReportsRepo(reports: []);
+        final cubit = MyReportsCubit(
+          GetMyReportsUseCase(repo),
+          GetMyReportsCountsUseCase(repo),
+          SoftDeleteReportUseCase(repo),
+        );
+        addTearDown(cubit.close);
+
+        final router = GoRouter(
+          initialLocation: AppRoutes.profile,
+          routes: [
+            GoRoute(
+              path: AppRoutes.home,
+              builder: (_, _) => const Scaffold(body: Text('HOME PAGE')),
+            ),
+            GoRoute(
+              path: AppRoutes.profile,
+              builder: (context, _) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => context.push(AppRoutes.myReports),
+                    child: const Text('OPEN MY REPORTS'),
+                  ),
+                ),
+              ),
+            ),
+            GoRoute(
+              path: AppRoutes.myReports,
+              builder: (_, _) => BlocProvider<MyReportsCubit>.value(
+                value: cubit,
+                child: const MyReportsScreen(),
+              ),
+            ),
+          ],
+        );
+
+        await pumpTestRouterApp(tester, router);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('OPEN MY REPORTS'));
+        await tester.pumpAndSettle();
+        expect(find.byType(MyReportsScreen), findsOneWidget);
+
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+
+        expect(find.text('OPEN MY REPORTS'), findsOneWidget);
+        expect(find.byType(MyReportsScreen), findsNothing);
+      },
+    );
   });
 }

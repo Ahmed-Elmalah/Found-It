@@ -12,6 +12,9 @@ class _FakeChatRepository implements ChatRepository {
   Future<int> getUnreadMessagesCount() async => unreadCountToReturn;
 
   @override
+  Stream<void> watchIncomingMessages() => const Stream.empty();
+
+  @override
   Future<void> confirmOwnership(String matchId) async {}
 
   @override

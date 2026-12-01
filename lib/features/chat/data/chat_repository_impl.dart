@@ -22,6 +22,10 @@ class ChatRepositoryImpl implements ChatRepository {
       remoteDataSource.getUnreadMessagesCount();
 
   @override
+  Stream<void> watchIncomingMessages() =>
+      remoteDataSource.watchIncomingMessages();
+
+  @override
   Stream<List<ChatMessageEntity>> getMessages(String matchId) =>
       remoteDataSource.getMessages(matchId);
 

@@ -31,6 +31,23 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     context.read<MyReportsCubit>().loadReports();
   }
 
+  void _handleBack() {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      if (router.canPop()) {
+        router.pop();
+      } else {
+        router.go(AppRoutes.home);
+      }
+      return;
+    }
+
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    }
+  }
+
   void _onEditReport(ReportEntity report) async {
     final ReportDetailsEntity details;
     try {
@@ -124,45 +141,57 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final canPop =
+        GoRouter.maybeOf(context)?.canPop() ?? Navigator.of(context).canPop();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          l10n.myReportsTitle,
-          style: TextStyle(
-            fontSize: 20.sp,
-            fontWeight: FontWeight.w700,
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBack();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: BackButton(
+            onPressed: _handleBack,
           ),
+          title: Text(
+            l10n.myReportsTitle,
+            style: TextStyle(
+              fontSize: 20.sp,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          centerTitle: false,
         ),
-        centerTitle: false,
-      ),
-      body: BlocBuilder<MyReportsCubit, MyReportsState>(
-        builder: (context, state) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(height: 8.h),
-              FilterTabs(
-                selectedFilter: state.selectedFilter,
-                counts: state.counts,
-                onFilterSelected: (filter) {
-                  context.read<MyReportsCubit>().setFilter(filter);
-                },
-              ),
-              SizedBox(height: 8.h),
-              TypeFilterTabs(
-                selectedType: state.selectedType,
-                onTypeSelected: (type) {
-                  context.read<MyReportsCubit>().setTypeFilter(type);
-                },
-              ),
-              SizedBox(height: 12.h),
-              Expanded(
-                child: _buildBody(context, state, l10n),
-              ),
-            ],
-          );
-        },
+        body: BlocBuilder<MyReportsCubit, MyReportsState>(
+          builder: (context, state) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: 8.h),
+                FilterTabs(
+                  selectedFilter: state.selectedFilter,
+                  counts: state.counts,
+                  onFilterSelected: (filter) {
+                    context.read<MyReportsCubit>().setFilter(filter);
+                  },
+                ),
+                SizedBox(height: 8.h),
+                TypeFilterTabs(
+                  selectedType: state.selectedType,
+                  onTypeSelected: (type) {
+                    context.read<MyReportsCubit>().setTypeFilter(type);
+                  },
+                ),
+                SizedBox(height: 12.h),
+                Expanded(
+                  child: _buildBody(context, state, l10n),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

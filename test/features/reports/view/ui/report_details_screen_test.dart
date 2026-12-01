@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:found_it/core/di/injection.dart';
 import 'package:found_it/core/events/reports_changed_notifier.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/theme/app_colors.dart';
 import 'package:found_it/core/widgets/app_button.dart';
 import 'package:found_it/core/widgets/status_chip.dart';
 import 'package:found_it/features/matches/domain/entities/match_entity.dart';
@@ -636,5 +637,58 @@ void main() {
       expect(find.text('Silver'), findsOneWidget);
       expect(find.text('Bronze'), findsOneWidget);
     });
+
+    testWidgets(
+      'verification questions use readable success green and solid neutral chips in light and dark themes',
+      (tester) async {
+        fakeReportsRepo.isOwner = true;
+        fakeReportsRepo.reportType = 'found';
+        fakeReportsRepo.customQuestions = const [
+          ReportQuestionEntity(
+            id: 'q_1',
+            position: 1,
+            question: 'What color is the logo on the wallet?',
+            correct: 'Gold',
+            wrong: ['Silver'],
+          ),
+        ];
+
+        for (final dark in [false, true]) {
+          await pumpTestApp(
+            tester,
+            const ReportDetailsScreen(reportId: 'rep_1'),
+            dark: dark,
+            padded: false,
+          );
+          await tester.pumpAndSettle();
+
+          final scheme = dark ? AppColors.darkScheme : AppColors.lightScheme;
+          final expectedSuccess =
+              dark ? AppColors.successDark : AppColors.successLight;
+
+          final checkIcon = tester.widget<Icon>(
+            find.byIcon(Icons.check_circle_outline_rounded),
+          );
+          expect(checkIcon.color, expectedSuccess);
+
+          final correctText = tester.widget<Text>(
+            find.text('Correct Answer: Gold'),
+          );
+          expect(correctText.style?.color, scheme.onSurface);
+
+          final wrongText = tester.widget<Text>(find.text('Silver'));
+          expect(wrongText.style?.color, scheme.onSurfaceVariant);
+
+          final wrongChip = tester.widget<Container>(
+            find.ancestor(
+              of: find.text('Silver'),
+              matching: find.byType(Container),
+            ).first,
+          );
+          final wrongDecoration = wrongChip.decoration! as BoxDecoration;
+          expect(wrongDecoration.color, scheme.surfaceContainerHighest);
+        }
+      },
+    );
   });
 }

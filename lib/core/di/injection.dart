@@ -33,6 +33,7 @@ import 'package:found_it/features/chat/domain/use_cases/mark_messages_read_use_c
 import 'package:found_it/features/chat/domain/use_cases/reject_chat_match_use_case.dart';
 import 'package:found_it/features/chat/domain/use_cases/send_message_use_case.dart';
 import 'package:found_it/features/chat/domain/use_cases/upload_chat_image_use_case.dart';
+import 'package:found_it/features/chat/domain/use_cases/watch_incoming_messages_use_case.dart';
 import 'package:found_it/features/chat/domain/use_cases/watch_messages_use_case.dart';
 import 'package:found_it/features/chat/view/cubit/chat_badge_cubit.dart';
 import 'package:found_it/features/chat/view/cubit/chat_cubit.dart';
@@ -493,7 +494,8 @@ void _registerChat() {
     ..registerLazySingleton(() => ConfirmOwnershipUseCase(sl()))
     ..registerLazySingleton(() => RejectChatMatchUseCase(sl()))
     ..registerLazySingleton(() => GetUnreadMessagesCountUseCase(sl()))
-    ..registerLazySingleton(() => ChatBadgeCubit(sl()))
+    ..registerLazySingleton(() => WatchIncomingMessagesUseCase(sl()))
+    ..registerLazySingleton(() => ChatBadgeCubit(sl(), sl()))
     ..registerFactory(() => ChatListCubit(sl(), chatBadgeCubit: sl()))
     ..registerFactory(
       () => ChatCubit(
