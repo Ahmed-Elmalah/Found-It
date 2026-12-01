@@ -40,6 +40,7 @@ class _FakeReportsRepository implements ReportsRepository {
   final String cityId = 'city_cairo';
   final String returnedRefCode = '#RPT-1001';
   final bool shouldFail;
+  CreateReportParams? lastCreatedParams;
 
   _FakeReportsRepository({this.shouldFail = false});
 
@@ -64,6 +65,7 @@ class _FakeReportsRepository implements ReportsRepository {
   @override
   Future<String> createReport(CreateReportParams params) async {
     if (shouldFail) throw const ReportFailure(ReportFailureType.invalidData);
+    lastCreatedParams = params;
     return returnedRefCode;
   }
 
@@ -260,5 +262,113 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(VerificationQuestionsForm), findsOneWidget);
+  });
+
+  testWidgets('description field is optional and sent trimmed when filled', (tester) async {
+    final repo = _FakeReportsRepository();
+    final picker = _FakePhotoPickerService();
+    final cubit = await _pump(tester, repository: repo, photoPicker: picker);
+
+    expect(find.text('Description'), findsOneWidget);
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('create_report_description')),
+        matching: find.byType(EditableText),
+      ),
+      '  Black leather with gold buckle  ',
+    );
+    cubit.updateTitle('Leather Wallet');
+    cubit.selectCategory('cat_1');
+    cubit.selectDistrict('area_1');
+    picker.photoToReturn = ReportImage(
+      name: 'wallet.jpg',
+      bytes: Uint8List.fromList([1, 2, 3]),
+    );
+    await cubit.pickPhoto(ImageSource.gallery);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Submit report'));
+    await tester.pumpAndSettle();
+
+    expect(repo.lastCreatedParams?.description, 'Black leather with gold buckle');
+  });
+
+  testWidgets('leaving empty form exits immediately without discard dialog', (tester) async {
+    await _pump(tester);
+
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discard this report?'), findsNothing);
+    expect(find.text('HOME PAGE'), findsOneWidget);
+  });
+
+  testWidgets('leaving dirty form via close button or system back shows discard dialog', (tester) async {
+    final repo = _FakeReportsRepository();
+    final cubit = CreateReportCubit(
+      getCategories: GetCategoriesUseCase(repo),
+      getCityAreas: GetCityAreasUseCase(repo),
+      getSelectedCityId: GetSelectedCityIdUseCase(repo),
+      createReport: CreateReportUseCase(repo),
+      photoPicker: _FakePhotoPickerService(),
+    );
+    addTearDown(cubit.close);
+
+    final router = GoRouter(
+      initialLocation: AppRoutes.home,
+      routes: [
+        GoRoute(
+          path: AppRoutes.home,
+          builder: (context, _) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => context.push(AppRoutes.createReport),
+                child: const Text('OPEN_CREATE'),
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.createReport,
+          builder: (_, _) => BlocProvider.value(
+            value: cubit,
+            child: const CreateReportScreen(),
+          ),
+        ),
+      ],
+    );
+
+    await pumpTestRouterApp(tester, router);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('OPEN_CREATE'));
+    await tester.pumpAndSettle();
+
+    // Make form dirty
+    cubit.updateTitle('Lost Keys');
+    await tester.pumpAndSettle();
+
+    // 1. System back -> shows discard dialog -> Keep editing stays on screen
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discard this report?'), findsOneWidget);
+    expect(find.text('Your changes will be lost.'), findsOneWidget);
+
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create report'), findsOneWidget);
+
+    // 2. AppBar close button -> shows discard dialog -> Discard exits
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discard this report?'), findsOneWidget);
+
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('OPEN_CREATE'), findsOneWidget);
   });
 }

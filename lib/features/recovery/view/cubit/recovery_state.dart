@@ -28,19 +28,30 @@ final class HandoverContactLoaded extends RecoveryState {
 }
 
 final class RecoverySubmitting extends RecoveryState {
-  const RecoverySubmitting();
+  final HandoverContactEntity? contact;
+
+  const RecoverySubmitting([this.contact]);
+
+  @override
+  List<Object?> get props => [contact];
 }
 
 final class RecoverySuccess extends RecoveryState {
-  const RecoverySuccess();
+  final HandoverContactEntity? contact;
+
+  const RecoverySuccess([this.contact]);
+
+  @override
+  List<Object?> get props => [contact];
 }
 
 final class RecoveryError extends RecoveryState {
   final RecoveryFailureType failureType;
   final String? message;
+  final HandoverContactEntity? contact;
 
-  const RecoveryError(this.failureType, [this.message]);
+  const RecoveryError(this.failureType, [this.message, this.contact]);
 
   @override
-  List<Object?> get props => [failureType, message];
+  List<Object?> get props => [failureType, message, contact];
 }

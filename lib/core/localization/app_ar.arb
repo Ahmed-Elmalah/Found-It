@@ -440,6 +440,11 @@
   "claimUnavailableMessage": "هذا التطابق لم يعد يحتاج إلى تحقق. افتح التطابق لمعرفة حالته الحالية.",
   "claimOpenMatch": "فتح التطابق",
   "errorViewTitle": "حدث خطأ ما",
+  "discardReportTitle": "تجاهل هذا البلاغ؟",
+  "discardReportMessage": "ستفقد التغييرات التي أدخلتها.",
+  "keepEditing": "متابعة التعديل",
+  "discard": "تجاهل",
+  "recoveryErrorNetwork": "تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
   "profileGateTitle": "أنت غير متصل بالإنترنت",
   "profileGateMessage": "تعذر تحميل حسابك. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.",
 

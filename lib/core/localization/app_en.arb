@@ -567,6 +567,11 @@
   "claimUnavailableMessage": "This match doesn't need verification anymore. Open the match to see its current status.",
   "claimOpenMatch": "Open match",
   "errorViewTitle": "Something went wrong",
+  "discardReportTitle": "Discard this report?",
+  "discardReportMessage": "Your changes will be lost.",
+  "keepEditing": "Keep editing",
+  "discard": "Discard",
+  "recoveryErrorNetwork": "Check your internet connection and try again.",
   "profileGateTitle": "You're offline",
   "profileGateMessage": "We couldn't load your account. Check your internet connection and try again.",
 

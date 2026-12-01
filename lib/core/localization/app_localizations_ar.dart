@@ -1290,6 +1290,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errorViewTitle => 'حدث خطأ ما';
 
   @override
+  String get discardReportTitle => 'تجاهل هذا البلاغ؟';
+
+  @override
+  String get discardReportMessage => 'ستفقد التغييرات التي أدخلتها.';
+
+  @override
+  String get keepEditing => 'متابعة التعديل';
+
+  @override
+  String get discard => 'تجاهل';
+
+  @override
+  String get recoveryErrorNetwork => 'تحقق من اتصالك بالإنترنت وحاول مرة أخرى.';
+
+  @override
   String get profileGateTitle => 'أنت غير متصل بالإنترنت';
 
   @override

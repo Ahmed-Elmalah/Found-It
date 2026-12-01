@@ -345,4 +345,44 @@ void main() {
     expect(repo.lastCreatedParams!.questions!.first['correct'], 'Blue');
     expect(repo.lastCreatedParams!.questions!.first['wrong'], ['Red', 'Green']);
   });
+
+  test('updateDescription trims non-empty description and sends null when empty/whitespace', () async {
+    await cubit.loadInitialData();
+
+    cubit.updateTitle('Brown Leather Wallet');
+    cubit.updateDescription('   With silver zipper inside   ');
+    cubit.selectCategory('cat_1');
+    cubit.selectDistrict('area_1');
+    picker.photoToReturn = ReportImage(
+      name: 'wallet.png',
+      bytes: Uint8List.fromList([1, 2, 3]),
+    );
+    await cubit.pickPhoto(ImageSource.gallery);
+
+    await cubit.submit();
+    expect(cubit.state, isA<CreateReportSuccess>());
+    expect(repo.lastCreatedParams?.description, 'With silver zipper inside');
+
+    // Empty / whitespace-only description sends null
+    final repo2 = _FakeReportsRepository();
+    final cubit2 = CreateReportCubit(
+      getCategories: GetCategoriesUseCase(repo2),
+      getCityAreas: GetCityAreasUseCase(repo2),
+      getSelectedCityId: GetSelectedCityIdUseCase(repo2),
+      createReport: CreateReportUseCase(repo2),
+      photoPicker: picker,
+    );
+    addTearDown(cubit2.close);
+
+    await cubit2.loadInitialData();
+    cubit2.updateTitle('Brown Leather Wallet');
+    cubit2.updateDescription('    ');
+    cubit2.selectCategory('cat_1');
+    cubit2.selectDistrict('area_1');
+    await cubit2.pickPhoto(ImageSource.gallery);
+
+    await cubit2.submit();
+    expect(cubit2.state, isA<CreateReportSuccess>());
+    expect(repo2.lastCreatedParams?.description, isNull);
+  });
 }

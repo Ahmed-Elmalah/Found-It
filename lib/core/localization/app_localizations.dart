@@ -2442,6 +2442,36 @@ abstract class AppLocalizations {
   /// **'Something went wrong'**
   String get errorViewTitle;
 
+  /// No description provided for @discardReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this report?'**
+  String get discardReportTitle;
+
+  /// No description provided for @discardReportMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes will be lost.'**
+  String get discardReportMessage;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get keepEditing;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @recoveryErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet connection and try again.'**
+  String get recoveryErrorNetwork;
+
   /// No description provided for @profileGateTitle.
   ///
   /// In en, this message translates to:

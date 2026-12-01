@@ -35,6 +35,7 @@ class CreateReportFormState extends CreateReportState {
   final ReportFailureType? submitFailure;
   final ReportFailureType? initialDataFailure;
   final bool hasInvalidFile;
+  final String? description;
   final String? privateDetails;
   final List<QuestionDraft> questions;
   final QuestionsError? questionsError;
@@ -56,6 +57,7 @@ class CreateReportFormState extends CreateReportState {
     this.submitFailure,
     this.initialDataFailure,
     this.hasInvalidFile = false,
+    this.description,
     this.privateDetails,
     this.questions = const [],
     this.questionsError,
@@ -82,6 +84,8 @@ class CreateReportFormState extends CreateReportState {
     ReportFailureType? initialDataFailure,
     bool clearInitialDataFailure = false,
     bool? hasInvalidFile,
+    String? description,
+    bool clearDescription = false,
     String? privateDetails,
     bool clearPrivateDetails = false,
     List<QuestionDraft>? questions,
@@ -109,6 +113,7 @@ class CreateReportFormState extends CreateReportState {
           ? null
           : (initialDataFailure ?? this.initialDataFailure),
       hasInvalidFile: hasInvalidFile ?? this.hasInvalidFile,
+      description: clearDescription ? null : (description ?? this.description),
       privateDetails: clearPrivateDetails
           ? null
           : (privateDetails ?? this.privateDetails),
@@ -137,6 +142,7 @@ class CreateReportFormState extends CreateReportState {
         submitFailure,
         initialDataFailure,
         hasInvalidFile,
+        description,
         privateDetails,
         questions,
         questionsError,

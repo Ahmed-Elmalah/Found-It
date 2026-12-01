@@ -29,11 +29,14 @@ class CreateReportScreen extends StatefulWidget {
 
 class _CreateReportScreenState extends State<CreateReportScreen> {
   final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
   final _privateDetailsController = TextEditingController();
+  late final DateTime _initialDate;
 
   @override
   void initState() {
     super.initState();
+    _initialDate = DateTime.now();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final lang = Localizations.localeOf(context).languageCode;
@@ -45,15 +48,75 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
   @override
   void dispose() {
     _titleController.dispose();
+    _descriptionController.dispose();
     _privateDetailsController.dispose();
     super.dispose();
   }
 
-  void _onClose() {
+  bool _isFormDirty(CreateReportState state) {
+    if (state is CreateReportSuccess || state is! CreateReportFormState) {
+      return false;
+    }
+
+    final hasQuestionText = state.questions.any(
+      (q) =>
+          q.question.isNotEmpty ||
+          q.correct.isNotEmpty ||
+          q.wrong.any((w) => w.isNotEmpty),
+    );
+
+    return !state.isLost ||
+        state.title.isNotEmpty ||
+        (state.description?.isNotEmpty ?? false) ||
+        (state.categoryId?.isNotEmpty ?? false) ||
+        (state.areaId?.isNotEmpty ?? false) ||
+        !DateUtils.isSameDay(state.date, _initialDate) ||
+        state.photos.isNotEmpty ||
+        (state.privateDetails?.isNotEmpty ?? false) ||
+        hasQuestionText;
+  }
+
+  void _navigateBack() {
     if (context.canPop()) {
       context.pop();
     } else {
       context.go(AppRoutes.home);
+    }
+  }
+
+  Future<bool> _showDiscardDialog(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.discardReportTitle),
+        content: Text(l10n.discardReportMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.keepEditing),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: colors.error),
+            child: Text(l10n.discard),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
+  Future<void> _onClose(bool isDirty) async {
+    if (!isDirty) {
+      _navigateBack();
+      return;
+    }
+
+    final shouldDiscard = await _showDiscardDialog(context);
+    if (shouldDiscard && mounted) {
+      _navigateBack();
     }
   }
 
@@ -122,12 +185,13 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
             : CreateReportFormState(
                 isLost: true,
                 title: '',
-                date: DateTime.now(),
+                date: _initialDate,
                 photos: const [],
                 rejectedPhotoIndices: const {},
                 errors: const {},
               );
 
+        final isDirty = _isFormDirty(state);
         final isSubmitting = form.isSubmitting;
         final errors = form.errors;
 
@@ -143,230 +207,254 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
         final hasValidationErrors =
             errors.isNotEmpty || form.questionsError != null;
 
-        return Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          appBar: AppBar(
+        return PopScope(
+          canPop: !isDirty,
+          onPopInvokedWithResult: (didPop, _) async {
+            if (didPop) return;
+            final shouldDiscard = await _showDiscardDialog(context);
+            if (shouldDiscard && mounted) {
+              _navigateBack();
+            }
+          },
+          child: Scaffold(
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.close_rounded),
-              onPressed: _onClose,
-            ),
-            titleSpacing: 0,
-            title: Text(
-              l10n.createReport,
-              style: TextStyle(
-                fontSize: 18.sp,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.2,
-                color: colors.onSurface,
+            appBar: AppBar(
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => _onClose(isDirty),
+              ),
+              titleSpacing: 0,
+              title: Text(
+                l10n.createReport,
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                  color: colors.onSurface,
+                ),
               ),
             ),
-          ),
-          body: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                children: [
-                  // ── Top Error Banners ──
-                  if (form.initialDataFailure != null) ...[
-                    Padding(
-                      padding: EdgeInsetsDirectional.fromSTEB(
-                        16.w,
-                        8.h,
-                        16.w,
-                        4.h,
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Column(
+                  children: [
+                    // ── Top Error Banners ──
+                    if (form.initialDataFailure != null) ...[
+                      Padding(
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                          16.w,
+                          8.h,
+                          16.w,
+                          4.h,
+                        ),
+                        child: ErrorBanner(
+                          title: _mapFailureTitle(form.initialDataFailure!, l10n),
+                          message:
+                              _mapFailureMessage(form.initialDataFailure!, l10n),
+                        ),
                       ),
-                      child: ErrorBanner(
-                        title: _mapFailureTitle(form.initialDataFailure!, l10n),
-                        message:
-                            _mapFailureMessage(form.initialDataFailure!, l10n),
+                      Padding(
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                          16.w,
+                          0,
+                          16.w,
+                          4.h,
+                        ),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton.icon(
+                            onPressed: () {
+                              final lang =
+                                  Localizations.localeOf(context).languageCode;
+                              cubit.loadInitialData(lang: lang);
+                            },
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: Text(l10n.retry),
+                          ),
+                        ),
                       ),
-                    ),
-                    Padding(
-                      padding: EdgeInsetsDirectional.fromSTEB(
-                        16.w,
-                        0,
-                        16.w,
-                        4.h,
+                    ] else if (form.submitFailure != null)
+                      Padding(
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                          16.w,
+                          8.h,
+                          16.w,
+                          4.h,
+                        ),
+                        child: ErrorBanner(
+                          title: _mapFailureTitle(form.submitFailure!, l10n),
+                          message: _mapFailureMessage(form.submitFailure!, l10n),
+                        ),
+                      )
+                    else if (hasRejectedPhotos)
+                      Padding(
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                          16.w,
+                          8.h,
+                          16.w,
+                          4.h,
+                        ),
+                        child: ErrorBanner(
+                          title: l10n.invalidFileBannerTitle,
+                          message: l10n.invalidFileBannerMessage,
+                        ),
+                      )
+                    else if (hasValidationErrors)
+                      Padding(
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                          16.w,
+                          8.h,
+                          16.w,
+                          4.h,
+                        ),
+                        child: ErrorBanner(
+                          title: l10n.requiredFieldsBannerTitle,
+                          message: l10n.requiredFieldsBannerMessage,
+                        ),
                       ),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton.icon(
-                          onPressed: () {
-                            final lang =
-                                Localizations.localeOf(context).languageCode;
-                            cubit.loadInitialData(lang: lang);
-                          },
-                          icon: const Icon(Icons.refresh, size: 16),
-                          label: Text(l10n.retry),
+
+                    // ── Scrollable form ─────────────────────────────────────────
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                          16.w,
+                          8.h,
+                          16.w,
+                          40.h,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // ── Report type toggle ──────────────────────────────
+                            ReportTypeToggle(
+                              isLost: form.isLost,
+                              onChanged: cubit.toggleReportType,
+                            ),
+                            SizedBox(height: 20.h),
+
+                            // ── Item title ──────────────────────────────────────
+                            AppTextField(
+                              label: l10n.itemTitle,
+                              hint: l10n.itemTitleHint,
+                              controller: _titleController,
+                              isRequired: true,
+                              maxLength: AppLimits.reportTitleMaxLength,
+                              showErrorIcon: true,
+                              errorText: _mapTitleError(errors['title'], l10n),
+                              onChanged: cubit.updateTitle,
+                            ),
+                            SizedBox(height: 16.h),
+
+                            // ── Description (optional) ──────────────────────────
+                            AppTextField(
+                              key: const ValueKey('create_report_description'),
+                              label: l10n.descriptionLabel,
+                              hint: l10n.descriptionHint,
+                              controller: _descriptionController,
+                              minLines: 3,
+                              maxLines: 4,
+                              maxLength: 1000,
+                              onChanged: cubit.updateDescription,
+                            ),
+                            SizedBox(height: 16.h),
+
+                            // ── Category ────────────────────────────────────────
+                            CategorySelectorField(
+                              categories: form.categories,
+                              selectedId: form.categoryId,
+                              isLoading: form.isLoadingData,
+                              errorText: errors.containsKey('category')
+                                  ? l10n.categoryRequired
+                                  : null,
+                              onSelected: cubit.selectCategory,
+                            ),
+                            SizedBox(height: 16.h),
+
+                            // ── District / Area ─────────────────────────────────
+                            DistrictSelectorField(
+                              areas: form.areas,
+                              selectedId: form.areaId,
+                              isLoading: form.isLoadingData,
+                              errorText: errors.containsKey('district')
+                                  ? l10n.districtRequired
+                                  : null,
+                              onSelected: cubit.selectDistrict,
+                            ),
+                            SizedBox(height: 16.h),
+
+                            // ── Date ────────────────────────────────────
+                            DatePickerField(
+                              selectedDate: form.date,
+                              onDateSelected: cubit.selectDate,
+                            ),
+                            SizedBox(height: 20.h),
+
+                            // ── Private Details ──────────────────────────────────
+                            AppTextField(
+                              controller: _privateDetailsController,
+                              label: l10n.privateDetailsLabel,
+                              hint: l10n.privateDetailsHint,
+                              helperText: l10n.privateDetailsHelper,
+                              maxLength: 500,
+                              minLines: 2,
+                              maxLines: 4,
+                              onChanged: cubit.updatePrivateDetails,
+                            ),
+                            SizedBox(height: 20.h),
+
+                            // ── Verification Questions (Found reports only) ─────
+                            if (!form.isLost) ...[
+                              VerificationQuestionsForm(
+                                questions: form.questions,
+                                onChanged: cubit.updateQuestions,
+                                errorText:
+                                    VerificationQuestionsForm.questionsErrorText(
+                                  form.questionsError,
+                                  l10n,
+                                ),
+                              ),
+                              SizedBox(height: 20.h),
+                            ],
+
+                            // ── Photos ──────────────────────────────────────────
+                            PhotoUploaderWidget(
+                              photos: form.photos,
+                              rejectedIndices: form.rejectedPhotoIndices,
+                              errorText: errors.containsKey('photos')
+                                  ? l10n.photosRequired
+                                  : null,
+                              onAddPhoto: cubit.pickPhoto,
+                              onRemovePhoto: cubit.removePhoto,
+                            ),
+                            SizedBox(height: 16.h),
+                          ],
                         ),
                       ),
                     ),
-                  ] else if (form.submitFailure != null)
-                    Padding(
-                      padding: EdgeInsetsDirectional.fromSTEB(
-                        16.w,
-                        8.h,
-                        16.w,
-                        4.h,
-                      ),
-                      child: ErrorBanner(
-                        title: _mapFailureTitle(form.submitFailure!, l10n),
-                        message: _mapFailureMessage(form.submitFailure!, l10n),
-                      ),
-                    )
-                  else if (hasRejectedPhotos)
-                    Padding(
-                      padding: EdgeInsetsDirectional.fromSTEB(
-                        16.w,
-                        8.h,
-                        16.w,
-                        4.h,
-                      ),
-                      child: ErrorBanner(
-                        title: l10n.invalidFileBannerTitle,
-                        message: l10n.invalidFileBannerMessage,
-                      ),
-                    )
-                  else if (hasValidationErrors)
-                    Padding(
-                      padding: EdgeInsetsDirectional.fromSTEB(
-                        16.w,
-                        8.h,
-                        16.w,
-                        4.h,
-                      ),
-                      child: ErrorBanner(
-                        title: l10n.requiredFieldsBannerTitle,
-                        message: l10n.requiredFieldsBannerMessage,
+
+                    // ── Sticky submit button ────────────────────────────────────
+                    SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                          16.w,
+                          12.h,
+                          16.w,
+                          12.h,
+                        ),
+                        child: AppButton(
+                          label: l10n.submitReport,
+                          isLoading: isSubmitting,
+                          onPressed: cubit.submit,
+                        ),
                       ),
                     ),
-
-                  // ── Scrollable form ─────────────────────────────────────────
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsetsDirectional.fromSTEB(
-                        16.w,
-                        8.h,
-                        16.w,
-                        40.h,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // ── Report type toggle ──────────────────────────────
-                          ReportTypeToggle(
-                            isLost: form.isLost,
-                            onChanged: cubit.toggleReportType,
-                          ),
-                          SizedBox(height: 20.h),
-
-                          // ── Item title ──────────────────────────────────────
-                          AppTextField(
-                            label: l10n.itemTitle,
-                            hint: l10n.itemTitleHint,
-                            controller: _titleController,
-                            isRequired: true,
-                            maxLength: AppLimits.reportTitleMaxLength,
-                            showErrorIcon: true,
-                            errorText: _mapTitleError(errors['title'], l10n),
-                            onChanged: cubit.updateTitle,
-                          ),
-                          SizedBox(height: 16.h),
-
-                          // ── Category ────────────────────────────────────────
-                          CategorySelectorField(
-                            categories: form.categories,
-                            selectedId: form.categoryId,
-                            isLoading: form.isLoadingData,
-                            errorText: errors.containsKey('category')
-                                ? l10n.categoryRequired
-                                : null,
-                            onSelected: cubit.selectCategory,
-                          ),
-                          SizedBox(height: 16.h),
-
-                          // ── District / Area ─────────────────────────────────
-                          DistrictSelectorField(
-                            areas: form.areas,
-                            selectedId: form.areaId,
-                            isLoading: form.isLoadingData,
-                            errorText: errors.containsKey('district')
-                                ? l10n.districtRequired
-                                : null,
-                            onSelected: cubit.selectDistrict,
-                          ),
-                          SizedBox(height: 16.h),
-
-                          // ── Date ────────────────────────────────────
-                          DatePickerField(
-                            selectedDate: form.date,
-                            onDateSelected: cubit.selectDate,
-                          ),
-                          SizedBox(height: 20.h),
-
-                          // ── Private Details ──────────────────────────────────
-                          AppTextField(
-                            controller: _privateDetailsController,
-                            label: l10n.privateDetailsLabel,
-                            hint: l10n.privateDetailsHint,
-                            helperText: l10n.privateDetailsHelper,
-                            maxLength: 500,
-                            minLines: 2,
-                            maxLines: 4,
-                            onChanged: cubit.updatePrivateDetails,
-                          ),
-                          SizedBox(height: 20.h),
-
-                          // ── Verification Questions (Found reports only) ─────
-                          if (!form.isLost) ...[
-                            VerificationQuestionsForm(
-                              questions: form.questions,
-                              onChanged: cubit.updateQuestions,
-                              errorText: VerificationQuestionsForm.questionsErrorText(
-                                form.questionsError,
-                                l10n,
-                              ),
-                            ),
-                            SizedBox(height: 20.h),
-                          ],
-
-                          // ── Photos ──────────────────────────────────────────
-                          PhotoUploaderWidget(
-                            photos: form.photos,
-                            rejectedIndices: form.rejectedPhotoIndices,
-                            errorText: errors.containsKey('photos')
-                                ? l10n.photosRequired
-                                : null,
-                            onAddPhoto: cubit.pickPhoto,
-                            onRemovePhoto: cubit.removePhoto,
-                          ),
-                          SizedBox(height: 16.h),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // ── Sticky submit button ────────────────────────────────────
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: EdgeInsetsDirectional.fromSTEB(
-                        16.w,
-                        12.h,
-                        16.w,
-                        12.h,
-                      ),
-                      child: AppButton(
-                        label: l10n.submitReport,
-                        isLoading: isSubmitting,
-                        onPressed: cubit.submit,
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

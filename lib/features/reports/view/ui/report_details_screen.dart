@@ -18,6 +18,8 @@ import 'package:found_it/features/matches/view/cubit/matches_cubit.dart';
 import 'package:found_it/features/matches/view/cubit/matches_state.dart';
 import 'package:found_it/features/matches/view/widgets/potential_matches_section.dart';
 import 'package:found_it/features/recovery/view/cubit/recovery_cubit.dart';
+import 'package:found_it/features/recovery/view/cubit/recovery_state.dart';
+import 'package:found_it/features/recovery/view/utils/recovery_error_mapper.dart';
 import 'package:found_it/features/recovery/view/widgets/mark_recovered_button.dart';
 import 'package:found_it/features/reports/domain/entities/report_details_entity.dart';
 import 'package:found_it/features/reports/domain/entities/report_question_entity.dart';
@@ -42,6 +44,9 @@ class ReportDetailsScreen extends StatelessWidget {
         ),
         BlocProvider(
           create: (_) => sl<MatchesCubit>()..loadMatches(reportId: reportId),
+        ),
+        BlocProvider(
+          create: (_) => sl<RecoveryCubit>(),
         ),
       ],
       child: const _ReportDetailsView(),
@@ -466,20 +471,50 @@ class _ReportDetailsContent extends StatelessWidget {
                   final matches = matchesState is MatchesLoaded
                       ? matchesState.matches
                       : const <MatchEntity>[];
-                  final recoveryMatchId = report.myMatchId ??
-                      (matches.isNotEmpty ? matches.first.matchId : null);
+                  final verifiedMatchId = matches
+                      .where((m) => m.status == 'verified')
+                      .firstOrNull
+                      ?.matchId;
 
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (!report.isRecovered && recoveryMatchId != null) ...[
-                        MarkRecoveredButton(
-                          onConfirmed: () async {
-                            final recoveryCubit = sl<RecoveryCubit>();
-                            final ok = await recoveryCubit.confirmRecovery(recoveryMatchId);
-                            if (ok && context.mounted) {
+                      if (!report.isRecovered && verifiedMatchId != null) ...[
+                        BlocConsumer<RecoveryCubit, RecoveryState>(
+                          listener: (context, recoveryState) {
+                            if (recoveryState is RecoverySuccess) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(l10n.itemRecoveredSuccess),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
                               context.read<ReportDetailsCubit>().refresh();
+                              context
+                                  .read<MatchesCubit>()
+                                  .loadMatches(reportId: report.id);
+                            } else if (recoveryState is RecoveryError) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    mapRecoveryErrorMessage(
+                                      recoveryState.failureType,
+                                      l10n,
+                                    ),
+                                  ),
+                                  backgroundColor: colors.error,
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
                             }
+                          },
+                          builder: (context, recoveryState) {
+                            return MarkRecoveredButton(
+                              isLoading: recoveryState is RecoverySubmitting,
+                              onConfirmed: () => context
+                                  .read<RecoveryCubit>()
+                                  .confirmRecovery(verifiedMatchId),
+                            );
                           },
                         ),
                         SizedBox(height: 16.h),

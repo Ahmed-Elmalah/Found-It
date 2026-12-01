@@ -103,6 +103,10 @@ class CreateReportCubit extends Cubit<CreateReportState> {
     ));
   }
 
+  void updateDescription(String value) {
+    emit(_currentForm.copyWith(description: value));
+  }
+
   void updatePrivateDetails(String value) {
     emit(_currentForm.copyWith(privateDetails: value));
   }
@@ -252,6 +256,9 @@ class CreateReportCubit extends Cubit<CreateReportState> {
     try {
       final cityId = form.cityId ?? await getSelectedCityId();
 
+      final trimmedDescription = form.description?.trim();
+      final trimmedPrivateDetails = form.privateDetails?.trim();
+
       final refCode = await createReport(CreateReportParams(
         type: form.isLost ? 'lost' : 'found',
         title: trimmedTitle,
@@ -260,9 +267,13 @@ class CreateReportCubit extends Cubit<CreateReportState> {
         areaId: form.areaId!,
         images: validPhotos,
         itemDate: form.date,
-        privateDetails: form.privateDetails?.trim().isNotEmpty == true
-            ? form.privateDetails!.trim()
+        description: trimmedDescription != null && trimmedDescription.isNotEmpty
+            ? trimmedDescription
             : null,
+        privateDetails:
+            trimmedPrivateDetails != null && trimmedPrivateDetails.isNotEmpty
+                ? trimmedPrivateDetails
+                : null,
         questions: form.isLost
             ? null
             : form.questions.map((q) => q.toJson()).toList(),

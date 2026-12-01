@@ -6,9 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
 import 'package:found_it/features/recovery/domain/entities/handover_contact_entity.dart';
-import 'package:found_it/features/recovery/domain/entities/recovery_failure.dart';
 import 'package:found_it/features/recovery/view/cubit/recovery_cubit.dart';
 import 'package:found_it/features/recovery/view/cubit/recovery_state.dart';
+import 'package:found_it/features/recovery/view/utils/recovery_error_mapper.dart';
 import 'package:found_it/features/recovery/view/widgets/mark_recovered_button.dart';
 import 'package:found_it/features/recovery/view/widgets/safety_guideline_tile.dart';
 import 'package:found_it/features/recovery/view/widgets/verified_contact_card.dart';
@@ -71,7 +71,7 @@ class _HandoverCubitView extends StatelessWidget {
         } else if (state is RecoveryError) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(_mapErrorMessage(state.failureType, l10n)),
+              content: Text(mapRecoveryErrorMessage(state.failureType, l10n)),
               backgroundColor: colors.error,
             ),
           );
@@ -98,7 +98,15 @@ class _HandoverCubitView extends StatelessWidget {
           );
         }
 
-        if (state is RecoveryError && state is! HandoverContactLoaded) {
+        final contact = switch (state) {
+          HandoverContactLoaded(:final contact) => contact,
+          RecoverySubmitting(:final contact) => contact,
+          RecoverySuccess(:final contact) => contact,
+          RecoveryError(:final contact) => contact,
+          _ => null,
+        };
+
+        if (state is RecoveryError && contact == null) {
           return Scaffold(
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             appBar: AppBar(
@@ -127,7 +135,7 @@ class _HandoverCubitView extends StatelessWidget {
                     ),
                     SizedBox(height: 14.h),
                     Text(
-                      _mapErrorMessage(state.failureType, l10n),
+                      mapRecoveryErrorMessage(state.failureType, l10n),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 16.sp,
@@ -149,7 +157,6 @@ class _HandoverCubitView extends StatelessWidget {
           );
         }
 
-        final contact = state is HandoverContactLoaded ? state.contact : null;
         if (contact == null) {
           return Scaffold(
             body: Center(child: Text(l10n.recoveryErrorGeneric)),
@@ -351,13 +358,4 @@ class _HandoverContent extends StatelessWidget {
       ),
     );
   }
-}
-
-String _mapErrorMessage(RecoveryFailureType type, AppLocalizations l10n) {
-  return switch (type) {
-    RecoveryFailureType.notVerified => l10n.recoveryErrorNotVerified,
-    RecoveryFailureType.invalidState => l10n.recoveryErrorInvalidState,
-    RecoveryFailureType.notAllowed => l10n.recoveryErrorNotAllowed,
-    _ => l10n.recoveryErrorGeneric,
-  };
 }
