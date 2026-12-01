@@ -11,6 +11,9 @@ abstract interface class ChatRepository {
   /// Gets the total unread messages count across all active chats for badge display.
   Future<int> getUnreadMessagesCount();
 
+  /// Emits an event when an incoming chat message arrives via Realtime.
+  Stream<void> watchIncomingMessages();
+
   /// Subscribes to realtime messages for a match (P32).
   Stream<List<ChatMessageEntity>> getMessages(String matchId);
 

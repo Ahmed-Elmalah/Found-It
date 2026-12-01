@@ -10,6 +10,7 @@ import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/models/report_status.dart';
 import 'package:found_it/core/models/report_type.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/theme/app_colors.dart';
 import 'package:found_it/core/widgets/app_button.dart';
 import 'package:found_it/core/widgets/status_chip.dart';
 import 'package:found_it/features/matches/domain/entities/match_entity.dart';
@@ -728,6 +729,9 @@ class _OwnerQuestionsCard extends StatelessWidget {
             final idx = entry.key + 1;
             final q = entry.value;
             final isLast = entry.key == questions.length - 1;
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            final successColor =
+                isDark ? AppColors.successDark : AppColors.successLight;
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -745,21 +749,31 @@ class _OwnerQuestionsCard extends StatelessWidget {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                   decoration: BoxDecoration(
-                    color: colors.primaryContainer.withValues(alpha: 0.3),
+                    color: successColor.withValues(alpha: isDark ? 0.16 : 0.12),
                     borderRadius: BorderRadius.circular(6.r),
-                    border: Border.all(color: colors.primary.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: successColor.withValues(
+                        alpha: isDark ? 0.45 : 0.35,
+                      ),
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.check_circle_outline_rounded, size: 14.r, color: colors.primary),
+                      Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 14.r,
+                        color: successColor,
+                      ),
                       SizedBox(width: 6.w),
-                      Text(
-                        '${l10n.correctAnswerLabel}: ${q.correct}',
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w500,
-                          color: colors.onPrimaryContainer,
+                      Flexible(
+                        child: Text(
+                          '${l10n.correctAnswerLabel}: ${q.correct}',
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w500,
+                            color: colors.onSurface,
+                          ),
                         ),
                       ),
                     ],
@@ -774,7 +788,7 @@ class _OwnerQuestionsCard extends StatelessWidget {
                     return Container(
                       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                       decoration: BoxDecoration(
-                        color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
+                        color: colors.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(6.r),
                       ),
                       child: Text(

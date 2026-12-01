@@ -11,6 +11,7 @@ import 'package:found_it/core/di/injection.dart';
 import 'package:found_it/core/router/app_router.dart';
 import 'package:found_it/core/services/notification_service.dart';
 import 'package:found_it/features/auth/view/cubit/auth_cubit.dart';
+import 'package:found_it/features/chat/view/cubit/chat_badge_cubit.dart';
 import 'package:found_it/features/notifications/view/cubit/notifications_cubit.dart';
 import 'package:found_it/features/notifications/view/cubit/notifications_state.dart';
 import 'package:found_it/firebase_options.dart';
@@ -95,16 +96,19 @@ Future<void> _waitForAuth() async {
 Future<void> _syncNotificationsWithSession() async {
   final auth = sl<AuthCubit>();
   final notifications = sl<NotificationsCubit>();
+  final chatBadge = sl<ChatBadgeCubit>();
 
   Future<void> sync(bool? isLoggedIn) async {
     if (isLoggedIn == true) {
       if (notifications.state.status == NotificationsStatus.initial) {
         await notifications.loadNotifications();
       }
+      await chatBadge.start();
       return;
     }
     if (isLoggedIn == false) {
       await notifications.clear();
+      await chatBadge.clear();
     }
   }
 

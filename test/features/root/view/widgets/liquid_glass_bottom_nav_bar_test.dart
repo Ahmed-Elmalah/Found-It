@@ -125,4 +125,27 @@ void main() {
 
     expect(find.text('99+'), findsOneWidget);
   });
+
+  testWidgets('does not overflow with large system text scale in EN and AR', (tester) async {
+    for (final rtl in [false, true]) {
+      await pumpTestApp(
+        tester,
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+          child: Scaffold(
+            bottomNavigationBar: LiquidGlassBottomNavBar(
+              currentIndex: 0,
+              unreadMessagesCount: 12,
+              onTap: (_) {},
+              onReportTap: () {},
+            ),
+          ),
+        ),
+        rtl: rtl,
+        padded: false,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+  });
 }
