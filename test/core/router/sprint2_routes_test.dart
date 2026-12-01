@@ -18,6 +18,9 @@ class _FakeAuthCubit extends Cubit<AuthState> implements AuthCubit {
 
   @override
   Future<void> logout() async {}
+
+  @override
+  Future<void> reloadUser() async {}
 }
 
 void main() {

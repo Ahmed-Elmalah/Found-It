@@ -30,12 +30,14 @@ class HomeCubit extends Cubit<HomeState> {
   StreamSubscription<void>? _reportsChangedSubscription;
 
   List<CityEntity> _cachedCities = const [];
+  String? _initialCityId;
   List<CityEntity> get cachedCities => _cachedCities;
 
   /// Loads available cities and initial home feed using the authenticated user's city.
   Future<void> init({
     String? initialCityId,
   }) async {
+    _initialCityId = initialCityId;
     emit(state.copyWith(status: HomeStatus.loading, clearFailure: true));
 
     String cityId = initialCityId ?? '';
@@ -106,17 +108,23 @@ class HomeCubit extends Cubit<HomeState> {
     await _fetchFeed(cityId: newCityId);
   }
 
-  /// Pull-to-refresh or retry.
+  /// Pull-to-refresh or retry. When the cities list failed to load (first
+  /// load offline), runs the whole init again so the city chip comes back.
   Future<void> refresh() async {
+    if (state.selectedCity == null) {
+      await init(initialCityId: _initialCityId);
+      return;
+    }
     await _fetchFeed(cityId: state.selectedCityId);
   }
 
   Future<void> _fetchFeed({required String cityId}) async {
+    // No city = the user's city and the cities list both failed to load
+    // (offline). Show the error + Retry, never "no reports in this city".
     if (cityId.isEmpty) {
       emit(state.copyWith(
-        status: HomeStatus.success,
-        reports: const [],
-        clearFailure: true,
+        status: HomeStatus.failure,
+        failure: const HomeFailure(HomeFailureType.network),
       ));
       return;
     }
