@@ -84,6 +84,13 @@ void main() {
     expect(find.text('Cairo'), findsOneWidget); // city chip
   });
 
+  testWidgets('has no back button (Explore is a tab)', (tester) async {
+    await _pump(tester);
+
+    expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+    expect(find.byType(BackButton), findsNothing);
+  });
+
   testWidgets('the smart search card opens AI Smart Search', (tester) async {
     SafeNavigation.resetForTest();
     await _pump(tester);
