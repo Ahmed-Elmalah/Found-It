@@ -191,7 +191,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         return AppErrorView(
           title: l10n.searchFailedTitle,
           message: l10n.searchFailedMessage,
-          onRetry: context.read<SearchCubit>().search,
+          onRetry: context.read<SearchCubit>().retry,
         );
       case SearchStatus.empty:
         return _EmptyView(

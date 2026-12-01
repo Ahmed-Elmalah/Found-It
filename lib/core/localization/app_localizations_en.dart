@@ -410,6 +410,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoHint => 'JPG or PNG, up to 10 MB each. Add 1 to 4 photos.';
 
   @override
+  String get photoHintOptional =>
+      'JPG or PNG, up to 10 MB each. Up to 4 photos.';
+
+  @override
   String get submitReport => 'Submit report';
 
   @override
@@ -420,6 +424,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photosRequired => 'Please add at least 1 photo';
+
+  @override
+  String get photosOptionalHint =>
+      'Optional for lost items, but a photo helps people recognize it.';
+
+  @override
+  String get createReportPrefilledNote =>
+      'Filled in from your description. Check it before you submit.';
 
   @override
   String get invalidFileType => 'Only JPG and PNG files are allowed';
@@ -1358,10 +1370,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smartSearchUnderstood => 'What we understood';
 
   @override
-  String get smartSearchShowingFound => 'Found items';
+  String get smartSearchShowingFound => 'Searching found reports';
 
   @override
-  String get smartSearchShowingLost => 'Lost items';
+  String get smartSearchShowingLost => 'Searching lost reports';
 
   @override
   String smartSearchResults(int count) {

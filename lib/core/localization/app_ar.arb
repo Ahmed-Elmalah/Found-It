@@ -159,12 +159,15 @@
   },
   "addPhoto": "إضافة",
   "photoHint": "JPG أو PNG، حجم أقل من 10 ميجا. أضف من 1 إلى 4 صور.",
+  "photoHintOptional": "JPG أو PNG، حجم أقل من 10 ميجا. حتى 4 صور.",
 
   "submitReport": "رفع البلاغ",
 
   "categoryRequired": "يرجى اختيار فئة",
   "districtRequired": "يرجى اختيار المنطقة",
   "photosRequired": "يرجى إضافة صورة واحدة على الأقل",
+  "photosOptionalHint": "اختيارية للأشياء المفقودة، لكن الصورة تساعد الآخرين على التعرف عليها.",
+  "createReportPrefilledNote": "ملأنا البلاغ من وصفك. راجعه قبل الإرسال.",
   "invalidFileType": "يُسمح فقط بملفات JPG و PNG",
   "invalidFileSize": "يجب أن يكون حجم الملف أقل من 10 ميجا",
 
@@ -461,8 +464,8 @@
   "smartSearchAnswer": "إرسال",
   "smartSearchSkip": "تخطي",
   "smartSearchUnderstood": "ما فهمناه",
-  "smartSearchShowingFound": "أغراض تم العثور عليها",
-  "smartSearchShowingLost": "أغراض مفقودة",
+  "smartSearchShowingFound": "نبحث في المعثورات",
+  "smartSearchShowingLost": "نبحث في المفقودات",
   "smartSearchResults": "{count, plural, =0{لا توجد بلاغات مطابقة} =1{بلاغ واحد مطابق} =2{بلاغان مطابقان} few{{count} بلاغات مطابقة} many{{count} بلاغًا مطابقًا} other{{count} بلاغ مطابق}}",
   "smartSearchNoResultsSubtitle": "لا يوجد تطابق حاليًا. أزل أحد الفلاتر، أو سجّل بلاغًا ليصلك إشعار عند ظهوره.",
   "smartSearchReportLostTitle": "لم تجده؟ سجّله كمفقود",

@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:found_it/core/constants/app_limits.dart';
 import 'package:found_it/features/reports/data/services/photo_picker_service.dart';
 import 'package:found_it/features/reports/domain/entities/create_report_params.dart';
+import 'package:found_it/features/reports/domain/entities/create_report_prefill.dart';
 import 'package:found_it/features/reports/domain/entities/report_failure.dart';
 import 'package:found_it/features/reports/domain/entities/report_field_error.dart';
 import 'package:found_it/features/reports/domain/entities/report_image.dart';
@@ -42,7 +43,20 @@ class CreateReportCubit extends Cubit<CreateReportState> {
     );
   }
 
-  Future<void> loadInitialData({String lang = 'en'}) async {
+  /// Category / area from a [CreateReportPrefill], applied once the lists
+  /// are loaded (kept for a Retry if loading fails).
+  String? _pendingCategoryId;
+  String? _pendingAreaId;
+
+  /// Loads the categories and the city areas. With [prefill] (AI Smart
+  /// Search), the form starts filled in: text fields, type and date right
+  /// away, category and area once they are known to exist.
+  Future<void> loadInitialData({
+    String lang = 'en',
+    CreateReportPrefill? prefill,
+  }) async {
+    if (prefill != null) _applyPrefill(prefill.normalized());
+
     final form = _currentForm.copyWith(
       isLoadingData: true,
       clearInitialDataFailure: true,
@@ -54,10 +68,24 @@ class CreateReportCubit extends Cubit<CreateReportState> {
       final categories = await getCategories();
       final areas = await getCityAreas(cityId: cityId, lang: lang);
 
-      emit(_currentForm.copyWith(
+      final current = _currentForm;
+      final categoryId = _pendingCategoryId != null &&
+              categories.any((c) => c.id == _pendingCategoryId)
+          ? _pendingCategoryId
+          : null;
+      final areaId =
+          _pendingAreaId != null && areas.any((a) => a.id == _pendingAreaId)
+              ? _pendingAreaId
+              : null;
+      _pendingCategoryId = null;
+      _pendingAreaId = null;
+
+      emit(current.copyWith(
         cityId: cityId,
         categories: categories,
         areas: areas,
+        categoryId: current.categoryId ?? categoryId,
+        areaId: current.areaId ?? areaId,
         isLoadingData: false,
         clearInitialDataFailure: true,
       ));
@@ -74,13 +102,33 @@ class CreateReportCubit extends Cubit<CreateReportState> {
     }
   }
 
-  void toggleReportType(bool isLost) {
-    final questions = !isLost && _currentForm.questions.isEmpty
-        ? [QuestionDraft()]
-        : _currentForm.questions;
+  void _applyPrefill(CreateReportPrefill prefill) {
+    _pendingCategoryId = prefill.categoryId;
+    _pendingAreaId = prefill.areaId;
+    toggleReportType(prefill.isLost);
     emit(_currentForm.copyWith(
+      title: prefill.title,
+      description: prefill.description.isEmpty ? null : prefill.description,
+      privateDetails:
+          prefill.privateDetails.isEmpty ? null : prefill.privateDetails,
+      date: prefill.itemDate,
+    ));
+  }
+
+  void toggleReportType(bool isLost) {
+    final form = _currentForm;
+    final questions = !isLost && form.questions.isEmpty
+        ? [QuestionDraft()]
+        : form.questions;
+    // Photos are optional for Lost reports: switching to Lost clears the
+    // "add a photo" error.
+    final errors = isLost
+        ? (Map<String, ReportFieldError>.from(form.errors)..remove('photos'))
+        : form.errors;
+    emit(form.copyWith(
       isLost: isLost,
       questions: questions,
+      errors: errors,
       clearQuestionsError: true,
     ));
   }
@@ -226,7 +274,8 @@ class CreateReportCubit extends Cubit<CreateReportState> {
         .map((e) => e.value)
         .toList();
 
-    if (validPhotos.isEmpty) {
+    // Found: 1–4 photos. Lost: 0–4 (the owner may have no photo of it).
+    if (validPhotos.isEmpty && !form.isLost) {
       errors['photos'] = ReportFieldError.required;
     }
 

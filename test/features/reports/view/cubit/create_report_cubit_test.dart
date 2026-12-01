@@ -3,10 +3,12 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:found_it/core/constants/app_limits.dart';
 import 'package:found_it/features/reports/data/services/photo_picker_service.dart';
 import 'package:found_it/features/reports/domain/entities/area_entity.dart';
 import 'package:found_it/features/reports/domain/entities/category_entity.dart';
 import 'package:found_it/features/reports/domain/entities/create_report_params.dart';
+import 'package:found_it/features/reports/domain/entities/create_report_prefill.dart';
 import 'package:found_it/features/reports/domain/entities/manual_match_result_entity.dart';
 import 'package:found_it/features/reports/domain/entities/report_counts_entity.dart';
 import 'package:found_it/features/reports/domain/entities/report_details_entity.dart';
@@ -32,7 +34,7 @@ class _FakeReportsRepository implements ReportsRepository {
   ];
   final String cityId = 'city_cairo';
   final String returnedRefCode = 'RPT-1001';
-  final bool shouldFail;
+  bool shouldFail;
   final bool failOnCreate;
 
   CreateReportParams? lastCreatedParams;
@@ -174,7 +176,169 @@ void main() {
     expect(form.errors['title'], ReportFieldError.required);
     expect(form.errors['category'], ReportFieldError.required);
     expect(form.errors['district'], ReportFieldError.required);
-    expect(form.errors['photos'], ReportFieldError.required);
+    // Lost (the default): a photo is optional.
+    expect(form.errors.containsKey('photos'), isFalse);
+  });
+
+  group('photos: required for Found, optional for Lost', () {
+    Future<void> fillValidForm() async {
+      await cubit.loadInitialData();
+      cubit
+        ..updateTitle('Brown Leather Wallet')
+        ..selectCategory('cat_1')
+        ..selectDistrict('area_1');
+    }
+
+    test('a Lost report with no photo is submitted with an empty list',
+        () async {
+      await fillValidForm();
+
+      await cubit.submit();
+
+      expect(cubit.state, isA<CreateReportSuccess>());
+      expect(repo.lastCreatedParams?.type, 'lost');
+      expect(repo.lastCreatedParams?.images, isEmpty);
+    });
+
+    test('a Found report with no photo shows the photos error', () async {
+      await fillValidForm();
+      cubit.toggleReportType(false);
+
+      await cubit.submit();
+
+      final form = cubit.state as CreateReportFormState;
+      expect(form.errors['photos'], ReportFieldError.required);
+      expect(repo.lastCreatedParams, isNull);
+    });
+
+    test('switching from Found to Lost clears the photos error', () async {
+      await fillValidForm();
+      cubit.toggleReportType(false);
+      await cubit.submit();
+      expect(
+        (cubit.state as CreateReportFormState).errors['photos'],
+        ReportFieldError.required,
+      );
+
+      cubit.toggleReportType(true);
+
+      final form = cubit.state as CreateReportFormState;
+      expect(form.errors.containsKey('photos'), isFalse);
+      expect(form.errors.containsKey('title'), isFalse);
+    });
+  });
+
+  group('prefill from AI Smart Search', () {
+    test('fills text, type, date, and the category / area that exist',
+        () async {
+      await cubit.loadInitialData(
+        prefill: CreateReportPrefill(
+          isLost: true,
+          title: '  Black wallet  ',
+          description: 'Lost near the metro',
+          privateDetails: '200 EGP inside',
+          categoryId: 'cat_1',
+          areaId: 'area_1',
+          itemDate: DateTime(2026, 11, 25),
+        ),
+      );
+
+      final form = cubit.state as CreateReportFormState;
+      expect(form.isLost, isTrue);
+      expect(form.title, 'Black wallet');
+      expect(form.description, 'Lost near the metro');
+      expect(form.privateDetails, '200 EGP inside');
+      expect(form.categoryId, 'cat_1');
+      expect(form.areaId, 'area_1');
+      expect(form.date, DateTime(2026, 11, 25));
+
+      await cubit.submit();
+      expect(cubit.state, isA<CreateReportSuccess>());
+      expect(repo.lastCreatedParams?.privateDetails, '200 EGP inside');
+    });
+
+    test('ignores a category / area id that is not in the loaded lists',
+        () async {
+      await cubit.loadInitialData(
+        prefill: const CreateReportPrefill(
+          isLost: true,
+          title: 'Keys',
+          categoryId: 'deleted-category',
+          areaId: 'other-city-area',
+        ),
+      );
+
+      final form = cubit.state as CreateReportFormState;
+      expect(form.title, 'Keys');
+      expect(form.categoryId, isNull);
+      expect(form.areaId, isNull);
+    });
+
+    test('a Found prefill starts with one empty question to fill', () async {
+      await cubit.loadInitialData(
+        prefill: const CreateReportPrefill(isLost: false, title: 'Phone'),
+      );
+
+      final form = cubit.state as CreateReportFormState;
+      expect(form.isLost, isFalse);
+      expect(form.questions, hasLength(1));
+    });
+
+    test('loading fails: text is kept, category / area applied on Retry',
+        () async {
+      final flaky = _FakeReportsRepository(shouldFail: true);
+      final flakyCubit = CreateReportCubit(
+        getCategories: GetCategoriesUseCase(flaky),
+        getCityAreas: GetCityAreasUseCase(flaky),
+        getSelectedCityId: GetSelectedCityIdUseCase(flaky),
+        createReport: CreateReportUseCase(flaky),
+        photoPicker: picker,
+      );
+      addTearDown(flakyCubit.close);
+
+      await flakyCubit.loadInitialData(
+        prefill: const CreateReportPrefill(
+          isLost: true,
+          title: 'Keys',
+          categoryId: 'cat_1',
+          areaId: 'area_1',
+        ),
+      );
+      var form = flakyCubit.state as CreateReportFormState;
+      expect(form.initialDataFailure, isNotNull);
+      expect(form.title, 'Keys');
+
+      flaky.shouldFail = false;
+      await flakyCubit.loadInitialData();
+
+      form = flakyCubit.state as CreateReportFormState;
+      expect(form.categoryId, 'cat_1');
+      expect(form.areaId, 'area_1');
+      expect(form.title, 'Keys');
+    });
+  });
+
+  test('CreateReportPrefill.normalized cuts long text and keeps the date '
+      'inside the picker range', () {
+    final now = DateTime(2026, 12, 1);
+    final p = CreateReportPrefill(
+      isLost: true,
+      title: 'x' * 80,
+      description: 'd' * 1200,
+      privateDetails: 'p' * 600,
+      itemDate: DateTime(2027, 1, 5),
+    ).normalized(now: now);
+
+    expect(p.title.length, AppLimits.reportTitleMaxLength);
+    expect(p.description.length, AppLimits.reportDescriptionMaxLength);
+    expect(p.privateDetails.length, AppLimits.reportPrivateDetailsMaxLength);
+    expect(p.itemDate, now);
+
+    final old = CreateReportPrefill(
+      isLost: true,
+      itemDate: DateTime(2020, 1, 1),
+    ).normalized(now: now);
+    expect(old.itemDate, DateTime(2025));
   });
 
   test('validates title length constraints', () async {

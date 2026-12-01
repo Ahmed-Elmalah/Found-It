@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/features/reports/domain/entities/create_report_prefill.dart';
 import 'package:found_it/core/widgets/error_banner.dart';
 import 'package:found_it/features/reports/data/services/photo_picker_service.dart';
 import 'package:found_it/features/reports/domain/entities/area_entity.dart';
@@ -116,6 +117,7 @@ Future<CreateReportCubit> _pump(
   String initialLocation = AppRoutes.createReport,
   bool dark = false,
   bool rtl = false,
+  CreateReportPrefill? prefill,
 }) async {
   final repo = repository ?? _FakeReportsRepository();
   final picker = photoPicker ?? _FakePhotoPickerService();
@@ -135,7 +137,7 @@ Future<CreateReportCubit> _pump(
         path: AppRoutes.createReport,
         builder: (_, _) => BlocProvider.value(
           value: cubit,
-          child: const CreateReportScreen(),
+          child: CreateReportScreen(prefill: prefill),
         ),
       ),
       GoRoute(
@@ -370,5 +372,70 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('OPEN_CREATE'), findsOneWidget);
+  });
+
+  testWidgets('Lost: photos are optional (hint, no *); Found: required', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    expect(find.byKey(const ValueKey('photos_optional_hint')), findsOneWidget);
+    expect(
+      find.text('Optional for lost items, but a photo helps people recognize it.'),
+      findsOneWidget,
+    );
+
+    expect(
+      find.text('JPG or PNG, up to 10 MB each. Up to 4 photos.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Found'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('photos_optional_hint')), findsNothing);
+    expect(
+      find.text('JPG or PNG, up to 10 MB each. Add 1 to 4 photos.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('opened from AI Smart Search: note + fields filled in', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      prefill: CreateReportPrefill(
+        isLost: true,
+        title: 'Black wallet',
+        description: 'Lost near the metro',
+        privateDetails: '200 EGP inside',
+        itemDate: DateTime.now(),
+      ),
+    );
+
+    expect(
+      find.byKey(const ValueKey('create_report_prefilled_note')),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Filled in from your description. Check it before you submit.'),
+      findsOneWidget,
+    );
+    expect(find.text('Black wallet'), findsOneWidget);
+    expect(find.text('Lost near the metro'), findsOneWidget);
+    expect(find.text('200 EGP inside'), findsOneWidget);
+  });
+
+  testWidgets('a prefilled form asks before discarding', (tester) async {
+    await _pump(
+      tester,
+      prefill: const CreateReportPrefill(isLost: true, title: 'Black wallet'),
+    );
+
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discard this report?'), findsOneWidget);
   });
 }

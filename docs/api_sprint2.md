@@ -751,7 +751,7 @@ answered twice.
 
 ## 11. Story #7: AI Smart Search (Ahmed)
 
-> SQL: `sql/16_ai_search.sql`. Edge Function: `functions/ai-search` (Verify JWT **on**).
+> SQL: `sql/16_ai_search.sql` + `sql/17_smart_search_relevance.sql`. Edge Function: `functions/ai-search` (Verify JWT **on**).
 
 The user writes what happened in their own words. Gemini turns it into filters + a draft
 report, and the server returns the best matching reports, ranked by meaning.
@@ -803,6 +803,18 @@ response: it only searches again and is **not** counted.
 - `draft`: pre-fill Create Report with it ("Report it as Lost"). Money, names on cards and
   numbers are already in `private_details`, never in `description`.
 - Photos are **optional for Lost reports** (`images` can be `{}`), still 1..4 for Found.
+
+### Which reports come back
+
+- **Filters (a report must match):** city, `search_type`, `category_id` (when set), not
+  deleted, active/matching, not the user's own.
+- **Relevance (17):** without a category, a report must be about the same thing as the
+  description (text meaning above the match-engine threshold, or a shared keyword when the
+  report has no embedding). So removing the category chip shows similar items only, never
+  the whole city.
+- **Ranking only, never filtering:** areas (+20) and dates (+20, less per day outside the
+  range). An item lost in one area can be found in another, a few days later.
+- The app opens Create Report with the draft (`CreateReportPrefill`, route `extra`).
 
 ### Errors (HTTP status + `{"error": code}`)
 

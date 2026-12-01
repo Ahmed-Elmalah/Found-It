@@ -878,6 +878,12 @@ abstract class AppLocalizations {
   /// **'JPG or PNG, up to 10 MB each. Add 1 to 4 photos.'**
   String get photoHint;
 
+  /// No description provided for @photoHintOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'JPG or PNG, up to 10 MB each. Up to 4 photos.'**
+  String get photoHintOptional;
+
   /// No description provided for @submitReport.
   ///
   /// In en, this message translates to:
@@ -901,6 +907,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please add at least 1 photo'**
   String get photosRequired;
+
+  /// No description provided for @photosOptionalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional for lost items, but a photo helps people recognize it.'**
+  String get photosOptionalHint;
+
+  /// No description provided for @createReportPrefilledNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled in from your description. Check it before you submit.'**
+  String get createReportPrefilledNote;
 
   /// No description provided for @invalidFileType.
   ///
@@ -2565,13 +2583,13 @@ abstract class AppLocalizations {
   /// No description provided for @smartSearchShowingFound.
   ///
   /// In en, this message translates to:
-  /// **'Found items'**
+  /// **'Searching found reports'**
   String get smartSearchShowingFound;
 
   /// No description provided for @smartSearchShowingLost.
   ///
   /// In en, this message translates to:
-  /// **'Lost items'**
+  /// **'Searching lost reports'**
   String get smartSearchShowingLost;
 
   /// No description provided for @smartSearchResults.

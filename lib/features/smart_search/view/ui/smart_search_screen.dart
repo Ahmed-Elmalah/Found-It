@@ -15,6 +15,7 @@ import 'package:found_it/core/widgets/app_staggered.dart';
 import 'package:found_it/core/widgets/app_text_field.dart';
 import 'package:found_it/core/widgets/report_card.dart';
 import 'package:found_it/features/explore/view/ui/widgets/active_filter_chip.dart';
+import 'package:found_it/features/reports/domain/entities/create_report_prefill.dart';
 import 'package:found_it/features/smart_search/domain/entities/smart_search_entities.dart';
 import 'package:found_it/features/smart_search/domain/entities/smart_search_failure.dart';
 import 'package:found_it/features/smart_search/view/cubit/smart_search_cubit.dart';
@@ -536,8 +537,11 @@ class _ReportItCard extends StatelessWidget {
       child: InkWell(
         key: const ValueKey('smart_search_report_it'),
         borderRadius: BorderRadius.circular(16.r),
-        // Phase 3: Create Report will be pre-filled from this draft.
-        onTap: () => context.pushOnce(AppRoutes.createReport),
+        // Opens Create Report filled in from what the AI understood.
+        onTap: () => context.pushOnce(
+          AppRoutes.createReport,
+          extra: draft.toCreateReportPrefill(),
+        ),
         child: Padding(
           padding: EdgeInsets.all(14.r),
           child: Row(
@@ -575,4 +579,17 @@ class _ReportItCard extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on SmartReportDraft {
+  /// The city is not passed: Create Report always uses the user's city.
+  CreateReportPrefill toCreateReportPrefill() => CreateReportPrefill(
+    isLost: type == ReportType.lost,
+    title: title,
+    description: description,
+    privateDetails: privateDetails,
+    categoryId: categoryId,
+    areaId: areaId,
+    itemDate: DateTime.tryParse(itemDate),
+  );
 }
