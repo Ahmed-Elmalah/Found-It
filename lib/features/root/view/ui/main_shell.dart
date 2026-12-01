@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/di/injection.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/features/chat/view/cubit/chat_badge_cubit.dart';
 import 'package:found_it/features/root/view/widgets/liquid_glass_bottom_nav_bar.dart';
 
@@ -78,7 +79,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 );
               },
               onReportTap: () {
-                context.push(AppRoutes.createReport);
+                context.pushOnce(AppRoutes.createReport);
               },
             );
           },

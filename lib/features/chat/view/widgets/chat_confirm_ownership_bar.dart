@@ -3,10 +3,10 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 
 class ChatConfirmOwnershipBar extends StatelessWidget {
   const ChatConfirmOwnershipBar({
@@ -256,7 +256,7 @@ class ChatConfirmOwnershipBar extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(14.w, 4.h, 14.w, 6.h),
         child: _PressableScale(
           onTap: () {
-            context.push(AppRoutes.handoverPath(matchId));
+            context.pushOnce(AppRoutes.handoverPath(matchId));
           },
           child: ClipRRect(
             borderRadius: BorderRadius.circular(22.r),

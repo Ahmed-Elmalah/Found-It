@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
-import 'package:found_it/core/widgets/error_banner.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
+import 'package:found_it/core/widgets/app_shimmer.dart';
+import 'package:found_it/core/widgets/app_staggered.dart';
 import 'package:found_it/features/reports/domain/entities/report_details_entity.dart';
 import 'package:found_it/features/reports/domain/entities/report_entity.dart';
 import 'package:found_it/features/reports/domain/entities/report_failure.dart';
@@ -63,7 +66,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     }
 
     if (!mounted) return;
-    final result = await context.push<bool>(
+    final result = await context.pushOnce<bool>(
       AppRoutes.editReport,
       extra: details.toReportEntity(),
     );
@@ -102,23 +105,6 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
         }
       },
     );
-  }
-
-  static String _mapFailureTitle(ReportFailureType type, AppLocalizations l10n) {
-    switch (type) {
-      case ReportFailureType.network:
-        return l10n.connectionErrorTitle;
-      case ReportFailureType.notLoggedIn:
-        return l10n.notLoggedInTitle;
-      case ReportFailureType.invalidData:
-        return l10n.invalidDataTitle;
-      case ReportFailureType.notFound:
-      case ReportFailureType.notAllowed:
-      case ReportFailureType.invalidState:
-      case ReportFailureType.invalidInput:
-      case ReportFailureType.unknown:
-        return l10n.genericErrorTitle;
-    }
   }
 
   static String _mapFailureMessage(ReportFailureType type, AppLocalizations l10n) {
@@ -202,29 +188,14 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     AppLocalizations l10n,
   ) {
     if (state.isLoading && state.reports.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const AppShimmerList(key: ValueKey('my_reports_loading'));
     }
 
     if (state.isFailure && state.reports.isEmpty) {
       final failureType = state.failure ?? ReportFailureType.unknown;
-      return Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 24.w),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ErrorBanner(
-                title: _mapFailureTitle(failureType, l10n),
-                message: _mapFailureMessage(failureType, l10n),
-              ),
-              SizedBox(height: 16.h),
-              FilledButton.tonal(
-                onPressed: () => context.read<MyReportsCubit>().refresh(),
-                child: Text(l10n.retry),
-              ),
-            ],
-          ),
-        ),
+      return AppErrorView(
+        message: _mapFailureMessage(failureType, l10n),
+        onRetry: () => context.read<MyReportsCubit>().refresh(),
       );
     }
 
@@ -324,10 +295,10 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
           final report = visibleReports[index];
           return MyReportCard(
             report: report,
-            onTap: () => context.push(AppRoutes.reportDetailsPath(report.id)),
+            onTap: () => context.pushOnce(AppRoutes.reportDetailsPath(report.id)),
             onEdit: () => _onEditReport(report),
             onDelete: () => _onDeleteReport(report),
-          );
+          ).staggered(index);
         },
       ),
     );

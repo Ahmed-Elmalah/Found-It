@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/localization/app_localizations.dart';
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/router/safe_navigation.dart';
 import 'package:found_it/core/utils/validators.dart';
 import 'package:found_it/core/widgets/app_button.dart';
 import 'package:found_it/core/widgets/app_text_field.dart';
@@ -143,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           alignment: AlignmentDirectional.centerEnd,
                           child: TextButton(
                             onPressed: () =>
-                                context.push(AppRoutes.forgotPassword),
+                                context.pushOnce(AppRoutes.forgotPassword),
                             style: TextButton.styleFrom(
                               padding: EdgeInsets.zero,
                               minimumSize: Size.zero,
@@ -171,7 +171,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         AuthFooterLink(
                           text: l10n.noAccount,
                           actionText: l10n.signUpLink,
-                          onTap: () => context.push(AppRoutes.signUp),
+                          onTap: () => context.pushOnce(AppRoutes.signUp),
                         ),
                         SizedBox(height: 24.h),
                       ],

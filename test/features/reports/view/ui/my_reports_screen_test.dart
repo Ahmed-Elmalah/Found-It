@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:found_it/core/router/app_routes.dart';
+import 'package:found_it/core/widgets/app_error_view.dart';
 import 'package:found_it/core/widgets/status_chip.dart';
 import 'package:found_it/features/reports/domain/entities/area_entity.dart';
 import 'package:found_it/features/reports/domain/entities/category_entity.dart';
@@ -12,6 +13,7 @@ import 'package:found_it/features/reports/domain/entities/manual_match_result_en
 import 'package:found_it/features/reports/domain/entities/report_counts_entity.dart';
 import 'package:found_it/features/reports/domain/entities/report_details_entity.dart';
 import 'package:found_it/features/reports/domain/entities/report_entity.dart';
+import 'package:found_it/features/reports/domain/entities/report_failure.dart';
 import 'package:found_it/features/reports/domain/entities/report_question_entity.dart';
 import 'package:found_it/features/reports/domain/repositories/reports_repository.dart';
 import 'package:found_it/features/reports/domain/use_cases/get_categories_use_case.dart';
@@ -36,9 +38,13 @@ class _FakeReportsRepo implements ReportsRepository {
 
   final List<ReportEntity> reports;
   ReportDetailsEntity? detailsToReturn;
+  bool offline = false;
 
   @override
-  Future<List<ReportEntity>> getMyReports({String? status}) async => reports;
+  Future<List<ReportEntity>> getMyReports({String? status}) async {
+    if (offline) throw const ReportFailure(ReportFailureType.network);
+    return reports;
+  }
 
   @override
   Future<ReportCountsEntity> getMyReportsCounts() async => ReportCountsEntity(
@@ -648,5 +654,82 @@ void main() {
         expect(find.byType(MyReportsScreen), findsNothing);
       },
     );
+
+    testWidgets('a failed load shows the shared error view; Retry reloads', (
+      tester,
+    ) async {
+      final repo = _FakeReportsRepo(
+        reports: [buildReport(id: '1', title: 'Black wallet', type: 'lost')],
+      )..offline = true;
+      final cubit = MyReportsCubit(
+        GetMyReportsUseCase(repo),
+        GetMyReportsCountsUseCase(repo),
+        SoftDeleteReportUseCase(repo),
+      );
+      addTearDown(cubit.close);
+
+      await pumpTestApp(
+        tester,
+        BlocProvider<MyReportsCubit>.value(
+          value: cubit,
+          child: const MyReportsScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppErrorView), findsOneWidget);
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+
+      repo.offline = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppErrorView), findsNothing);
+      expect(find.text('Black wallet'), findsOneWidget);
+    });
+
+    testWidgets('a fast double tap on a report opens its details once', (
+      tester,
+    ) async {
+      final repo = _FakeReportsRepo(
+        reports: [buildReport(id: '1', title: 'Black wallet', type: 'lost')],
+      );
+      final cubit = MyReportsCubit(
+        GetMyReportsUseCase(repo),
+        GetMyReportsCountsUseCase(repo),
+        SoftDeleteReportUseCase(repo),
+      );
+      addTearDown(cubit.close);
+      var detailsBuilt = 0;
+
+      final router = GoRouter(
+        initialLocation: AppRoutes.myReports,
+        routes: [
+          GoRoute(
+            path: AppRoutes.myReports,
+            builder: (_, _) => BlocProvider<MyReportsCubit>.value(
+              value: cubit,
+              child: const MyReportsScreen(),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.reportDetails,
+            builder: (_, _) {
+              detailsBuilt++;
+              return const Scaffold(body: Text('DETAILS PAGE'));
+            },
+          ),
+        ],
+      );
+      await pumpTestRouterApp(tester, router);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Black wallet'));
+      await tester.tap(find.text('Black wallet'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(find.text('DETAILS PAGE'), findsOneWidget);
+      expect(detailsBuilt, 1);
+    });
   });
 }
