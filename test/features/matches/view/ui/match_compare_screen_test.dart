@@ -313,5 +313,34 @@ void main() {
       expect(find.text('CHAT SCREEN'), findsOneWidget);
       expect(chatBuildCount, 1);
     });
+
+    testWidgets(
+        'hides empty "Your report" card and column when myReport is null (manual match)',
+        (tester) async {
+      final manualMatch = MatchEntity(
+        matchId: 'match_manual',
+        status: 'potential',
+        similarity: 0,
+        source: 'manual',
+        ownershipVerified: false,
+        iAmFinder: false,
+        createdAt: DateTime(2026, 11, 20),
+        otherUserName: 'Sara K.',
+        myReport: null,
+        otherReport: mockMatch.otherReport,
+      );
+      cubit.setMatchDetails(manualMatch);
+
+      await pumpTestApp(
+        tester,
+        wrapWithCubit(MatchCompareScreen(match: manualMatch)),
+        padded: false,
+      );
+
+      expect(find.text('Your report'), findsNothing);
+      expect(find.text('Matched report'), findsOneWidget);
+      expect(find.text('Found Apple Laptop in Cafe'), findsOneWidget);
+      expect(find.text('—'), findsNothing);
+    });
   });
 }

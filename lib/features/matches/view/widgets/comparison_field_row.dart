@@ -7,6 +7,7 @@ class ComparisonFieldRow extends StatelessWidget {
   final String myValue;
   final String otherValue;
   final IconData? icon;
+  final bool showMyValue;
 
   const ComparisonFieldRow({
     super.key,
@@ -14,6 +15,7 @@ class ComparisonFieldRow extends StatelessWidget {
     required this.myValue,
     required this.otherValue,
     this.icon,
+    this.showMyValue = true,
   });
 
   @override
@@ -44,29 +46,32 @@ class ComparisonFieldRow extends StatelessWidget {
           ),
           SizedBox(height: 6.h),
 
-          // Two-column values
+          // Side-by-side values (or single column for manual claim without myReport)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // My Report Value
-              Expanded(
-                child: Container(
-                  padding: EdgeInsets.all(10.r),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceContainerHighest.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(8.r),
-                  ),
-                  child: Text(
-                    myValue.isNotEmpty ? myValue : '—',
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w500,
-                      color: colors.onSurface,
+              if (showMyValue) ...[
+                // My Report Value
+                Expanded(
+                  child: Container(
+                    padding: EdgeInsets.all(10.r),
+                    decoration: BoxDecoration(
+                      color:
+                          colors.surfaceContainerHighest.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                    child: Text(
+                      myValue.isNotEmpty ? myValue : '—',
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w500,
+                        color: colors.onSurface,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              SizedBox(width: 10.w),
+                SizedBox(width: 10.w),
+              ],
 
               // Matched Report Value
               Expanded(

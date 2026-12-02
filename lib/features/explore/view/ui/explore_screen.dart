@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart' as intl;
@@ -20,7 +22,6 @@ import 'package:found_it/features/explore/domain/report_entity.dart';
 import 'package:found_it/features/explore/view/cubit/search_cubit.dart';
 import 'package:found_it/features/explore/view/cubit/search_state.dart';
 import 'package:found_it/features/explore/view/ui/widgets/active_filter_chip.dart';
-import 'package:found_it/features/explore/view/ui/widgets/filters_bottom_sheet.dart';
 import 'package:found_it/features/smart_search/view/widgets/smart_search_entry_card.dart';
 
 /// Explore screen (Figma P19 / P52).
@@ -51,34 +52,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  Future<void> _openFilters(SearchState state) async {
-    final l10n = AppLocalizations.of(context);
-    final result = await showModalBottomSheet<ExploreFilters>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => FiltersBottomSheet(
-        categories: state.categories,
-        areas: state.areas,
-        cityName: state.cityName(l10n.localeName),
-        initialType: state.type,
-        initialCategoryIds: state.categoryIds,
-        initialAreaIds: state.areaIds,
-        initialDateFrom: _parseDate(state.dateFrom),
-        initialDateTo: _parseDate(state.dateTo),
-      ),
-    );
-    if (result == null || !mounted) return;
-
-    await context.read<SearchCubit>().applyFilters(
-      type: result.type,
-      categoryIds: result.categoryIds,
-      areaIds: result.areaIds,
-      dateFrom: _formatDate(result.dateFrom),
-      dateTo: _formatDate(result.dateTo),
-    );
   }
 
   @override
@@ -119,6 +92,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           child: BlocBuilder<SearchCubit, SearchState>(
             builder: (context, state) {
               final chips = _buildChips(context, state, l10n);
+              final hasSearchOrFilters = _hasActiveSearch(state);
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,19 +109,26 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         size: 20.r,
                         color: colors.onSurfaceVariant,
                       ),
-                      suffixIcon: IconButton(
-                        onPressed: () => _openFilters(state),
-                        icon: Icon(
-                          Icons.tune_rounded,
-                          size: 20.r,
-                          color: colors.onSurface,
-                        ),
-                      ),
+                      suffixIcon: state.query.isNotEmpty
+                          ? IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                context.read<SearchCubit>().onQueryChanged('');
+                              },
+                              icon: Icon(
+                                Icons.close_rounded,
+                                size: 18.r,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            )
+                          : null,
                     ),
                   ),
-                  // AI Smart Search (Ahmed, story #7)
-                  SizedBox(height: 12.h),
-                  const SmartSearchEntryCard(),
+                  if (hasSearchOrFilters) ...[
+                    // AI Smart Search compact card while browsing filtered results
+                    SizedBox(height: 12.h),
+                    const SmartSearchEntryCard(),
+                  ],
                   if (chips.isNotEmpty) ...[
                     SizedBox(height: 14.h),
                     SingleChildScrollView(
@@ -163,7 +144,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ),
                   ],
                   SizedBox(height: 16.h),
-                  Expanded(child: _buildBody(context, state, l10n)),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 280),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      child: _buildBody(context, state, l10n),
+                    ),
+                  ),
                 ],
               );
             },
@@ -172,6 +160,26 @@ class _ExploreScreenState extends State<ExploreScreen> {
       ),
     );
   }
+
+  Future<void> _pickDiscoveryDate({required bool isStart}) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: DateTime(now.year - 2),
+      lastDate: DateTime(now.year + 1),
+    );
+    if (picked == null || !mounted) return;
+
+    final formatted = _formatDate(picked);
+    await context.read<SearchCubit>().applyFilters(
+      dateFrom: isStart ? formatted : null,
+      dateTo: isStart ? null : formatted,
+    );
+  }
+
+  bool _hasActiveSearch(SearchState state) =>
+      state.query.trim().isNotEmpty || state.hasActiveFilters;
 
   Widget _buildBody(
     BuildContext context,
@@ -189,16 +197,42 @@ class _ExploreScreenState extends State<ExploreScreen> {
         );
       case SearchStatus.failure:
         return AppErrorView(
+          key: const ValueKey('explore_error'),
           title: l10n.searchFailedTitle,
           message: l10n.searchFailedMessage,
           onRetry: context.read<SearchCubit>().retry,
         );
       case SearchStatus.empty:
+        if (!_hasActiveSearch(state)) {
+          return _ExploreDiscoveryView(
+            key: const ValueKey('explore_discovery'),
+            l10n: l10n,
+            state: state,
+            onCategoryTap: (id) =>
+                context.read<SearchCubit>().applyFilters(categoryIds: [id]),
+            onAreaTap: (id) =>
+                context.read<SearchCubit>().applyFilters(areaIds: [id]),
+            onPickDate: _pickDiscoveryDate,
+          );
+        }
         return _EmptyView(
+          key: const ValueKey('explore_empty'),
           l10n: l10n,
           onClearFilters: context.read<SearchCubit>().resetFilters,
         );
       case SearchStatus.success:
+        if (!_hasActiveSearch(state)) {
+          return _ExploreDiscoveryView(
+            key: const ValueKey('explore_discovery'),
+            l10n: l10n,
+            state: state,
+            onCategoryTap: (id) =>
+                context.read<SearchCubit>().applyFilters(categoryIds: [id]),
+            onAreaTap: (id) =>
+                context.read<SearchCubit>().applyFilters(areaIds: [id]),
+            onPickDate: _pickDiscoveryDate,
+          );
+        }
         return _buildResults(context, state, l10n);
     }
   }
@@ -340,7 +374,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 }
 
 class _EmptyView extends StatelessWidget {
-  const _EmptyView({required this.l10n, required this.onClearFilters});
+  const _EmptyView({super.key, required this.l10n, required this.onClearFilters});
 
   final AppLocalizations l10n;
   final VoidCallback onClearFilters;
@@ -386,6 +420,597 @@ class _EmptyView extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ExploreDiscoveryView extends StatelessWidget {
+  const _ExploreDiscoveryView({
+    super.key,
+    required this.l10n,
+    required this.state,
+    required this.onCategoryTap,
+    required this.onAreaTap,
+    required this.onPickDate,
+  });
+
+  final AppLocalizations l10n;
+  final SearchState state;
+  final ValueChanged<String> onCategoryTap;
+  final ValueChanged<String> onAreaTap;
+  final Future<void> Function({required bool isStart}) onPickDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final locale = l10n.localeName;
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      padding: NavBarClearance.padding(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _LuxurySmartSearchHeroCard(l10n: l10n)
+              .animate()
+              .fadeIn(duration: 420.ms, curve: Curves.easeOutCubic)
+              .slideY(begin: -0.05, end: 0, curve: Curves.easeOutCubic)
+              .shimmer(
+                delay: 350.ms,
+                duration: 900.ms,
+                color: Colors.white.withValues(alpha: 0.14),
+              ),
+          SizedBox(height: 18.h),
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(16.r),
+            decoration: BoxDecoration(
+              color: isDark ? colors.surfaceContainerLowest : colors.surface,
+              borderRadius: BorderRadius.circular(20.r),
+              border: Border.all(
+                color: colors.outline.withValues(alpha: isDark ? 0.65 : 0.8),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.04),
+                  blurRadius: 16.r,
+                  offset: Offset(0, 4.h),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.filter_list_rounded,
+                      size: 18.r,
+                      color: colors.primary,
+                    ),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        l10n.filtersTitle,
+                        style: TextStyle(
+                          fontSize: 15.sp,
+                          fontWeight: FontWeight.w700,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (state.categories.isNotEmpty) ...[
+                  SizedBox(height: 14.h),
+                  _SectionHeader(
+                    icon: Icons.category_outlined,
+                    title: l10n.categoryLabel,
+                  ),
+                  SizedBox(height: 8.h),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < state.categories.length; i++) ...[
+                          if (i > 0) SizedBox(width: 8.w),
+                          _QuickFilterPill(
+                            key: ValueKey(
+                              'explore_category_${state.categories[i].id}',
+                            ),
+                            icon: Icons.category_outlined,
+                            label: state.categories[i].name(locale),
+                            accent: colors.primary,
+                            onTap: () => onCategoryTap(state.categories[i].id),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+                if (state.areas.isNotEmpty) ...[
+                  SizedBox(height: 14.h),
+                  _SectionHeader(
+                    icon: Icons.location_on_outlined,
+                    title: l10n.areaLabel,
+                  ),
+                  SizedBox(height: 8.h),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < state.areas.length; i++) ...[
+                          if (i > 0) SizedBox(width: 8.w),
+                          _QuickFilterPill(
+                            key: ValueKey('explore_area_${state.areas[i].id}'),
+                            icon: Icons.location_on_outlined,
+                            label: state.areas[i].name(locale),
+                            accent: colors.primary,
+                            onTap: () => onAreaTap(state.areas[i].id),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+                SizedBox(height: 14.h),
+                _SectionHeader(
+                  icon: Icons.calendar_today_outlined,
+                  title: l10n.dateRangeLabel,
+                ),
+                SizedBox(height: 8.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _DatePillButton(
+                        key: const ValueKey('explore_date_from'),
+                        label: l10n.startDate,
+                        onTap: () => onPickDate(isStart: true),
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: _DatePillButton(
+                        key: const ValueKey('explore_date_to'),
+                        label: l10n.endDate,
+                        onTap: () => onPickDate(isStart: false),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          )
+              .animate()
+              .fadeIn(delay: 160.ms, duration: 380.ms)
+              .slideY(begin: 0.06, end: 0, curve: Curves.easeOutCubic),
+          SizedBox(height: 16.h),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHighest.withValues(
+                alpha: isDark ? 0.35 : 0.55,
+              ),
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(
+                color: colors.outline.withValues(alpha: 0.6),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.verified_user_outlined,
+                  size: 18.r,
+                  color: colors.primary,
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Text(
+                    l10n.smartSearchAiNote,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: colors.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+              .animate()
+              .fadeIn(delay: 260.ms, duration: 360.ms)
+              .slideY(begin: 0.06, end: 0, curve: Curves.easeOutCubic),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.icon, required this.title});
+
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Row(
+      children: [
+        Icon(icon, size: 14.r, color: colors.onSurfaceVariant),
+        SizedBox(width: 6.w),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DatePillButton extends StatelessWidget {
+  const _DatePillButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Material(
+      color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
+      borderRadius: BorderRadius.circular(12.r),
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(12.r),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(color: colors.outline.withValues(alpha: 0.7)),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.calendar_today_outlined,
+                size: 14.r,
+                color: colors.primary,
+              ),
+              SizedBox(width: 6.w),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w500,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LuxurySmartSearchHeroCard extends StatefulWidget {
+  const _LuxurySmartSearchHeroCard({required this.l10n});
+
+  final AppLocalizations l10n;
+
+  @override
+  State<_LuxurySmartSearchHeroCard> createState() =>
+      _LuxurySmartSearchHeroCardState();
+}
+
+class _LuxurySmartSearchHeroCardState
+    extends State<_LuxurySmartSearchHeroCard> {
+  bool _isPressed = false;
+
+  void _openSmartSearch() {
+    HapticFeedback.lightImpact();
+    context.pushOnce(AppRoutes.smartSearch);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = widget.l10n;
+
+    return GestureDetector(
+      key: const ValueKey('smart_search_entry'),
+      onTapDown: (_) => setState(() => _isPressed = true),
+      onTapUp: (_) {
+        setState(() => _isPressed = false);
+        _openSmartSearch();
+      },
+      onTapCancel: () => setState(() => _isPressed = false),
+      child: AnimatedScale(
+        scale: _isPressed ? 0.98 : 1.0,
+        duration: const Duration(milliseconds: 130),
+        curve: Curves.easeOutQuad,
+        child: Container(
+          width: double.infinity,
+          clipBehavior: Clip.antiAlias,
+          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 20.h),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24.r),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? const [
+                      Color(0xFF1E3A8A),
+                      Color(0xFF1E40AF),
+                      Color(0xFF172554),
+                    ]
+                  : const [
+                      Color(0xFF3B82F6),
+                      Color(0xFF2563EB),
+                      Color(0xFF1D4ED8),
+                    ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF2563EB).withValues(
+                  alpha: isDark ? 0.36 : 0.28,
+                ),
+                blurRadius: 24.r,
+                offset: Offset(0, 10.h),
+              ),
+            ],
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.22),
+              width: 1.2,
+            ),
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              PositionedDirectional(
+                end: -24.w,
+                bottom: -32.h,
+                child: Container(
+                  width: 120.r,
+                  height: 120.r,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.10),
+                  ),
+                ),
+              ),
+              PositionedDirectional(
+                end: 44.w,
+                top: -28.h,
+                child: Container(
+                  width: 72.r,
+                  height: 72.r,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.06),
+                  ),
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10.w,
+                          vertical: 4.h,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14.r),
+                          color: Colors.white.withValues(alpha: 0.20),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.35),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_rounded,
+                              color: Colors.white,
+                              size: 13.r,
+                            ),
+                            SizedBox(width: 5.w),
+                            Flexible(
+                              child: Text(
+                                l10n.smartSearchTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11.sp,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        width: 42.r,
+                        height: 42.r,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.16),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.30),
+                            width: 1.0,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.auto_awesome_rounded,
+                          color: Colors.white,
+                          size: 22.r,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12.h),
+                  Text(
+                    l10n.smartSearchEntryTitle,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 19.sp,
+                      fontWeight: FontWeight.w800,
+                      height: 1.25,
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
+                  Text(
+                    l10n.smartSearchIntro,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.88),
+                      fontSize: 13.sp,
+                      height: 1.45,
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 16.w,
+                      vertical: 10.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20.r),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.14),
+                          blurRadius: 12.r,
+                          offset: Offset(0, 4.h),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 16.r,
+                          color: const Color(0xFF1D4ED8),
+                        ),
+                        SizedBox(width: 6.w),
+                        Flexible(
+                          child: Text(
+                            l10n.smartSearchButton,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: const Color(0xFF1D4ED8),
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.1,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 4.w),
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 15.r,
+                          color: const Color(0xFF1D4ED8),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickFilterPill extends StatelessWidget {
+  const _QuickFilterPill({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Material(
+      color: accent.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(14.r),
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(14.r),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: accent.withValues(alpha: 0.28)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16.r, color: accent),
+              SizedBox(width: 6.w),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -210,27 +210,34 @@ class _MatchCompareScreenState extends State<MatchCompareScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ── Side-by-Side Summary Cards ──
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: _ReportHeaderCard(
-                            headerLabel: l10n.yourReport,
-                            report: my,
-                            fallbackName: l10n.yourReport,
+                    // ── Side-by-Side Summary Cards (or single card for manual claim) ──
+                    if (my != null)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _ReportHeaderCard(
+                              headerLabel: l10n.yourReport,
+                              report: my,
+                              fallbackName: l10n.yourReport,
+                            ),
                           ),
-                        ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: _ReportHeaderCard(
-                            headerLabel: l10n.matchedReport,
-                            report: other,
-                            fallbackName: match.otherUserName,
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: _ReportHeaderCard(
+                              headerLabel: l10n.matchedReport,
+                              report: other,
+                              fallbackName: match.otherUserName,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      )
+                    else
+                      _ReportHeaderCard(
+                        headerLabel: l10n.matchedReport,
+                        report: other,
+                        fallbackName: match.otherUserName,
+                      ),
                     SizedBox(height: 18.h),
 
                     // ── Private Details Security Banner ──
@@ -252,6 +259,7 @@ class _MatchCompareScreenState extends State<MatchCompareScreen> {
                             icon: Icons.category_outlined,
                             myValue: my?.categoryName(locale) ?? '—',
                             otherValue: other?.categoryName(locale) ?? '—',
+                            showMyValue: my != null,
                           ),
                           const Divider(height: 1),
                           ComparisonFieldRow(
@@ -259,6 +267,7 @@ class _MatchCompareScreenState extends State<MatchCompareScreen> {
                             icon: Icons.location_on_outlined,
                             myValue: my?.areaName(locale) ?? '—',
                             otherValue: other?.areaName(locale) ?? '—',
+                            showMyValue: my != null,
                           ),
                           const Divider(height: 1),
                           ComparisonFieldRow(
@@ -270,6 +279,7 @@ class _MatchCompareScreenState extends State<MatchCompareScreen> {
                             otherValue: other?.itemDate != null
                                 ? intl.DateFormat.yMMMd().format(other!.itemDate)
                                 : '—',
+                            showMyValue: my != null,
                           ),
                           if (my?.description != null ||
                               other?.description != null) ...[
@@ -279,6 +289,7 @@ class _MatchCompareScreenState extends State<MatchCompareScreen> {
                               icon: Icons.description_outlined,
                               myValue: my?.description ?? '—',
                               otherValue: other?.description ?? '—',
+                              showMyValue: my != null,
                             ),
                           ],
                         ],

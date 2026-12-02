@@ -71,17 +71,46 @@ Future<void> _waitForDebounce(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('shows the title, count and loaded report cards', (tester) async {
-    final cubit = await _pump(tester);
+  testWidgets(
+    'shows AI Smart Search, category/area/date filters and hides Lost/Found quick pills and cards until search',
+    (tester) async {
+      final cubit = await _pump(tester);
 
-    expect(cubit.state.status, SearchStatus.success);
-    expect(find.text('Explore'), findsOneWidget);
-    expect(find.textContaining('3 active reports'), findsOneWidget);
-    expect(find.text('AirPods Pro, white case'), findsOneWidget);
-    expect(find.text('Black leather wallet'), findsOneWidget);
-    expect(find.text('Lost'), findsWidgets);
-    expect(find.text('Zamalek, Cairo'), findsWidgets);
-    expect(find.text('Cairo'), findsOneWidget); // city chip
+      expect(cubit.state.status, SearchStatus.success);
+      expect(find.text('Explore'), findsOneWidget);
+      expect(find.text('Cairo'), findsOneWidget); // city chip
+      expect(find.text('Describe what you lost'), findsOneWidget);
+      expect(find.text('Search with AI'), findsOneWidget);
+
+      // Category, Area and Date filters are showcased in discovery view.
+      expect(find.text('Category'), findsOneWidget);
+      expect(find.text('Area / District'), findsOneWidget);
+      expect(find.text('Date range'), findsOneWidget);
+      expect(find.text('Start date'), findsOneWidget);
+      expect(find.text('End date'), findsOneWidget);
+
+      // No filter icon inside search bar, no Lost/Found quick pills, and no feed cards until search.
+      expect(find.byIcon(Icons.tune_rounded), findsNothing);
+      expect(find.byKey(const ValueKey('explore_quick_lost')), findsNothing);
+      expect(find.byKey(const ValueKey('explore_quick_found')), findsNothing);
+      expect(find.textContaining('active reports'), findsNothing);
+      expect(find.text('AirPods Pro, white case'), findsNothing);
+      expect(find.text('Black leather wallet'), findsNothing);
+    },
+  );
+
+  testWidgets('tapping a category pill filters and reveals matching cards', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    await tester.ensureVisible(find.text('Bags'));
+    await tester.tap(find.text('Bags'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('active reports'), findsOneWidget);
+    expect(find.text('Brown leather handbag'), findsOneWidget);
+    expect(find.text('AirPods Pro, white case'), findsNothing);
   });
 
   testWidgets('has no back button (Explore is a tab)', (tester) async {
@@ -109,6 +138,9 @@ void main() {
     openedReports.clear();
     await _pump(tester);
 
+    await tester.enterText(find.byType(TextField).first, 'wallet');
+    await _waitForDebounce(tester);
+
     final card = find.text('Black leather wallet');
     await tester.tap(card);
     await tester.tap(card, warnIfMissed: false);
@@ -128,6 +160,9 @@ void main() {
     tester,
   ) async {
     await _pump(tester);
+
+    await tester.enterText(find.byType(TextField).first, 'a');
+    await _waitForDebounce(tester);
 
     final list = tester.widget<ListView>(find.byType(ListView));
     final context = tester.element(find.byType(ExploreScreen));
@@ -150,26 +185,21 @@ void main() {
     expect(find.text('AirPods Pro, white case'), findsNothing);
   });
 
-  testWidgets('the filters sheet applies a category', (tester) async {
-    await _pump(tester);
+  testWidgets('tapping an area pill filters and reveals matching cards', (
+    tester,
+  ) async {
+    final cubit = await _pump(tester);
 
-    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await tester.ensureVisible(find.text('Zamalek'));
+    await tester.tap(find.text('Zamalek'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Filters'), findsOneWidget);
-    expect(find.text('Show results'), findsOneWidget);
-    expect(find.text('Area / District'), findsOneWidget);
-
-    await tester.tap(find.text('Bags'));
-    await tester.tap(find.text('Show results'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Bags'), findsOneWidget); // active filter chip
-    expect(find.text('Brown leather handbag'), findsOneWidget);
-    expect(find.text('AirPods Pro, white case'), findsNothing);
+    expect(cubit.state.areaIds, ['area-zamalek']);
+    expect(find.textContaining('3 active reports'), findsOneWidget);
+    expect(find.text('AirPods Pro, white case'), findsOneWidget);
   });
 
-  testWidgets('no matches shows the empty state and Clear filters resets', (
+  testWidgets('no matches shows the empty state and Clear filters resets to discovery view', (
     tester,
   ) async {
     await _pump(tester);
@@ -184,11 +214,11 @@ void main() {
     await tester.tap(find.text('Clear filters'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('3 active reports'), findsOneWidget);
-    expect(find.text('AirPods Pro, white case'), findsOneWidget);
+    expect(find.text('Search with AI'), findsOneWidget);
+    expect(find.text('AirPods Pro, white case'), findsNothing);
   });
 
-  testWidgets('a failure shows Retry and retrying loads the reports', (
+  testWidgets('a failure shows Retry and retrying loads the discovery view', (
     tester,
   ) async {
     final repository = FakeExploreRepository()..shouldFail = true;
@@ -201,8 +231,8 @@ void main() {
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('3 active reports'), findsOneWidget);
-    expect(find.text('AirPods Pro, white case'), findsOneWidget);
+    expect(find.text('Describe what you lost'), findsOneWidget);
+    expect(find.text('Search with AI'), findsOneWidget);
   });
 
   testWidgets('renders in dark mode and RTL without overflowing', (
@@ -212,7 +242,7 @@ void main() {
     await _pump(tester, repository: repository, dark: true, rtl: true);
 
     expect(find.text('استكشاف'), findsOneWidget);
-    expect(find.text('AirPods Pro, white case'), findsOneWidget);
+    expect(find.text('صف ما فقدته'), findsOneWidget);
     expect(repository.lastAreaLang, 'ar');
     expect(tester.takeException(), isNull);
   });
@@ -231,11 +261,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Cairo'), findsOneWidget); // city chip back
-    expect(find.text('AirPods Pro, white case'), findsOneWidget);
+    expect(find.text('Search with AI'), findsOneWidget);
 
-    // the filters sheet has its data again
-    await tester.tap(find.byIcon(Icons.tune_rounded));
-    await tester.pumpAndSettle();
+    // Filters on screen have their data again
     expect(find.text('Bags'), findsOneWidget);
   });
 }
